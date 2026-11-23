@@ -4,10 +4,20 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
+    
+    public static PlayerController Instance;
+
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float gravity = -20f;
     [SerializeField] private float jumpHeight = 1.5f;
+
+    /// <summary>
+    /// Preserved as serialized configuration for the planned jump mechanic.
+    /// Exposing it read-only keeps existing prefab data compatible without
+    /// changing the current no-jump movement behaviour.
+    /// </summary>
+    public float JumpHeight => jumpHeight;
 
     [Header("Mouse Look")]
     [SerializeField] private Transform cameraTransform;
@@ -21,9 +31,19 @@ public class PlayerController : MonoBehaviour
     private float cameraPitch;
     private Vector2 smoothedMouseDelta;
     private Vector2 mouseSmoothVelocity;
+    
+
 
     private void Awake()
     {
+        
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
         controller = GetComponent<CharacterController>();
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -65,11 +85,6 @@ public class PlayerController : MonoBehaviour
         move = Vector3.ClampMagnitude(move, 1f);
 
         controller.Move(move * moveSpeed * Time.deltaTime);
-
-        if (controller.isGrounded && velocity.y < 0f)
-        {
-            velocity.y = -2f;
-        }
 
         if (controller.isGrounded && velocity.y < 0f)
         {

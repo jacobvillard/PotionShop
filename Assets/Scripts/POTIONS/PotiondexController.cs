@@ -68,7 +68,7 @@ public sealed class PotiondexController : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateForScene()
     {
-        if (FindFirstObjectByType<PotiondexController>() == null)
+        if (FindAnyObjectByType<PotiondexController>() == null)
             new GameObject("Potiondex Controller").AddComponent<PotiondexController>();
     }
 
@@ -158,7 +158,7 @@ public sealed class PotiondexController : MonoBehaviour
         if (root.activeSelf == open) return;
         if (open)
         {
-            playerController = FindFirstObjectByType<PlayerController>();
+            playerController = FindAnyObjectByType<PlayerController>();
             if (playerController != null)
             {
                 playerControllerWasEnabled = playerController.enabled;

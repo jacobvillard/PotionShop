@@ -73,7 +73,7 @@ public class PlayerInteraction : MonoBehaviour
 
     private void Start()
     {
-        foreach (Rigidbody rb in FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (Rigidbody rb in FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude))
             RecordReturnOriginIfEligible(rb);
     }
 
@@ -155,6 +155,11 @@ public class PlayerInteraction : MonoBehaviour
         // Get both BEFORE interacting.
         IInteractable interactable =
             hit.collider.GetComponentInParent<IInteractable>();
+
+        // The oven's physical hitbox is on its Furnace root, while the
+        // controller remains on the animated Cylinder child.
+        if (interactable == null)
+            interactable = hit.collider.GetComponentInChildren<TempOven>();
 
         // A calibrated extractor handle must be explicitly released when the
         // player presses Interact anywhere else. If the same handle is pressed
@@ -262,6 +267,16 @@ public class PlayerInteraction : MonoBehaviour
         isItemLayer = layer == LayerMask.NameToLayer("Items");
   
         rb.useGravity = true;
+    }
+
+    /// <summary>Lets a completed station hand a released physics object directly to the player.</summary>
+    public bool TryPickupFromStation(Rigidbody rb)
+    {
+        if (rb == null || rb.isKinematic || heldRigidbody != null)
+            return false;
+
+        PickupObject(rb);
+        return true;
     }
 
     private void MoveHeldObject()

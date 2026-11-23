@@ -28,7 +28,7 @@ public class SettingsManager : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Create()
     {
-        if (FindFirstObjectByType<SettingsManager>() != null) return;
+        if (FindAnyObjectByType<SettingsManager>() != null) return;
         new GameObject("SettingsManager").AddComponent<SettingsManager>();
     }
 
@@ -87,7 +87,23 @@ public class SettingsManager : MonoBehaviour
 
     public static bool InteractPressed() => Keyboard.current != null &&
         Enum.TryParse(Current.interactKey, out Key key) && Keyboard.current[key].wasPressedThisFrame;
-    public static bool UsePressed() => Current.useBinding == "MouseLeft"
-        ? Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame
-        : Keyboard.current != null && Enum.TryParse(Current.useBinding, out Key key) && Keyboard.current[key].wasPressedThisFrame;
+    public static bool UsePressed()
+    {
+        if (Current == null)
+            return false;
+
+        if (Mouse.current != null)
+        {
+            if (Current.useBinding == "MouseLeft")
+                return Mouse.current.leftButton.wasPressedThisFrame;
+            if (Current.useBinding == "MouseRight")
+                return Mouse.current.rightButton.wasPressedThisFrame;
+            if (Current.useBinding == "MouseMiddle")
+                return Mouse.current.middleButton.wasPressedThisFrame;
+        }
+
+        return Keyboard.current != null &&
+               Enum.TryParse(Current.useBinding, out Key key) &&
+               Keyboard.current[key].wasPressedThisFrame;
+    }
 }

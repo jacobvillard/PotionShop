@@ -55,6 +55,14 @@ public class Staff : MonoBehaviour, IUseable
     [Tooltip("Prevents the ground-impact systems in the Zap prefab from drawing a flat mark.")]
     [SerializeField] private bool suppressGroundEffects = true;
 
+    [Header("Impact Explosion")]
+    [Tooltip("Applies an explosion force to dynamic rigidbodies near the lightning impact point.")]
+    [SerializeField] private bool applyImpactExplosion = true;
+    [SerializeField, Min(0f)] private float impactExplosionRadius = 5f;
+    [SerializeField, Min(0f)] private float impactExplosionForce = 750f;
+    [SerializeField] private float impactExplosionUpwardsModifier = 0.5f;
+    [SerializeField] private ForceMode impactExplosionForceMode = ForceMode.Impulse;
+
     private float nextUseTime;
 
     private ParticleSystem[] zapParticleSystems;
@@ -221,6 +229,8 @@ public class Staff : MonoBehaviour, IUseable
     // Whatever the lightning hit gets staffed.
     if (hasHit)
     {
+        ApplyImpactExplosion(closestHit.point);
+
         IStaffable staffable =
             closestHit.collider.GetComponentInParent<IStaffable>();
 
@@ -230,6 +240,38 @@ public class Staff : MonoBehaviour, IUseable
         }
     }
 }
+
+    private void ApplyImpactExplosion(Vector3 impactPoint)
+    {
+        if (!applyImpactExplosion || impactExplosionRadius <= 0f || impactExplosionForce <= 0f)
+            return;
+
+        int potionLayer = LayerMask.NameToLayer("Potion");
+        Collider[] colliders = Physics.OverlapSphere(
+            impactPoint,
+            impactExplosionRadius,
+            Physics.AllLayers,
+            QueryTriggerInteraction.Ignore);
+        HashSet<Rigidbody> affectedBodies = new();
+
+        foreach (Collider collider in colliders)
+        {
+            if (potionLayer >= 0 && collider.gameObject.layer == potionLayer)
+                continue;
+
+            Rigidbody body = collider.attachedRigidbody;
+            if (body == null || body.isKinematic || !affectedBodies.Add(body))
+                continue;
+
+            body.WakeUp();
+            body.AddExplosionForce(
+                impactExplosionForce,
+                impactPoint,
+                impactExplosionRadius,
+                impactExplosionUpwardsModifier,
+                impactExplosionForceMode);
+        }
+    }
 
     private void FindZapEffect()
     {
@@ -268,7 +310,7 @@ public class Staff : MonoBehaviour, IUseable
         originalReflectionIntensity = RenderSettings.reflectionIntensity;
         hasSavedRenderSettings = true;
 
-        foreach (Light sceneLight in FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (Light sceneLight in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
         {
             if (!sceneLight.transform.IsChildOf(transform))
                 originalLightIntensities.Add(sceneLight, sceneLight.intensity);
@@ -409,7 +451,7 @@ public class Staff : MonoBehaviour, IUseable
             postProcessCamera = Camera.main;
 
         if (postProcessCamera == null)
-            postProcessCamera = FindFirstObjectByType<Camera>();
+            postProcessCamera = FindAnyObjectByType<Camera>();
 
         if (postProcessCamera == null)
         {

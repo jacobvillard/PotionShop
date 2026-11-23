@@ -31,6 +31,7 @@ public class Tray : MonoBehaviour
     private readonly HashSet<ICookable> cookables = new HashSet<ICookable>();
     private Quaternion uprightLocalRotation;
     private float dropProtectionEndTime;
+    private bool contentsLocked;
 
     public bool IsUpright => Quaternion.Angle(transform.localRotation, uprightLocalRotation) <= rotationTolerance;
     public IReadOnlyList<GameObject> AttachedGameObjects => attachedGameObjects;
@@ -52,7 +53,7 @@ public class Tray : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (Time.time >= dropProtectionEndTime && !IsUpright)
+        if (!contentsLocked && Time.time >= dropProtectionEndTime && !IsUpright)
             RemoveAllCookables();
     }
 
@@ -62,6 +63,12 @@ public class Tray : MonoBehaviour
         dropProtectionEndTime = Mathf.Max(
             dropProtectionEndTime,
             Time.time + pickupDropProtectionDuration);
+    }
+
+    /// <summary>Keeps attached ingredients secured while a cooking station rotates the tray.</summary>
+    public void SetContentsLocked(bool locked)
+    {
+        contentsLocked = locked;
     }
 
     public void TryPlaceCookable(Collider other)

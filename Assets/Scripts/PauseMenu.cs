@@ -51,15 +51,11 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] private Button useRebindButton;
     [SerializeField] private Button quitButton;
 
-    [Header("Grimoire presentation")]
-    [SerializeField] private TMP_FontAsset grimoireFont;
-    [SerializeField] private Sprite grimoireWindow;
-    [SerializeField] private Sprite grimoireButtonNormal;
-    [SerializeField] private Sprite grimoireButtonHover;
-    [SerializeField] private Sprite grimoireButtonPressed;
-    [SerializeField] private Sprite grimoireSliderTrack;
-    [SerializeField] private Sprite grimoireSliderFill;
-    [SerializeField] private Sprite grimoireSliderKnob;
+    [Header("Pause button audio")]
+    [SerializeField] private AudioClip pauseButtonHoverSound;
+    [SerializeField] private AudioClip pauseButtonClickSound;
+    [SerializeField, Range(0f, 1f)] private float pauseButtonHoverVolume = 0.45f;
+    [SerializeField, Range(0f, 1f)] private float pauseButtonClickVolume = 0.65f;
 
     [Header("Automatic rigidbody saves")]
     [SerializeField] private bool loadRigidbodyStateOnStart = true;
@@ -70,7 +66,6 @@ public class PauseMenu : MonoBehaviour
     private bool open;
     private bool externalMenuCursorActive;
     private string awaitingBinding;
-    private PauseMenuIllustratedView illustratedView;
     private static string RigidbodySavePath => Path.Combine(Application.persistentDataPath, RigidbodySaveFileName);
 
     public static bool HasRigidbodySave() => File.Exists(RigidbodySavePath);
@@ -92,18 +87,18 @@ public class PauseMenu : MonoBehaviour
         // Configure initial slider ranges and values before subscribing, so the
         // prefab's old 0-100 default cannot overwrite loaded settings.
         WireUiEvents();
-        ApplyGrimoirePresentation();
+        AddPauseButtonHoverComponents();
         ShowPanel(mainPanel);
-        illustratedView = GetComponent<PauseMenuIllustratedView>();
-        if (illustratedView == null) illustratedView = gameObject.AddComponent<PauseMenuIllustratedView>();
-        illustratedView.Build(this, pauseMenuRoot);
         if (pauseMenuRoot != null) pauseMenuRoot.SetActive(false);
         if (loadRigidbodyStateOnStart) LoadRigidbodies();
     }
 
     private void Update()
     {
-        if (!externalMenuCursorActive && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (!externalMenuCursorActive &&
+            !SkillCheck.BlocksPause &&
+            Keyboard.current != null &&
+            Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             TogglePause();
             return;
@@ -185,14 +180,6 @@ public class PauseMenu : MonoBehaviour
     public string InteractBinding => SettingsManager.Current != null ? SettingsManager.Current.interactKey : "E";
     public string UseBinding => SettingsManager.Current != null ? SettingsManager.Current.useBinding : "MouseLeft";
     public bool IsAwaitingBinding(string binding) => awaitingBinding == binding;
-    public TMP_FontAsset GrimoireFont => grimoireFont;
-    public Sprite GrimoireWindow => grimoireWindow;
-    public Sprite GrimoireButtonNormal => grimoireButtonNormal;
-    public Sprite GrimoireButtonHover => grimoireButtonHover;
-    public Sprite GrimoireButtonPressed => grimoireButtonPressed;
-    public Sprite GrimoireSliderTrack => grimoireSliderTrack;
-    public Sprite GrimoireSliderFill => grimoireSliderFill;
-    public Sprite GrimoireSliderKnob => grimoireSliderKnob;
     public void BeginInteractRebind() => BeginRebind("Interact");
     public void BeginUseRebind() => BeginRebind("Use");
     public void ResetControlsToDefault()
@@ -246,6 +233,17 @@ public class PauseMenu : MonoBehaviour
         if (fullscreenModeDropdown != null) fullscreenModeDropdown.onValueChanged.AddListener(SetFullscreenMode);
     }
 
+    private void AddPauseButtonHoverComponents()
+    {
+        foreach (Button button in new[] { resumeButton, audioButton, controlsButton, graphicsButton, backButton, interactRebindButton, useRebindButton, quitButton })
+        {
+            if (button == null) continue;
+            PauseMenuButtonHover hover = button.GetComponent<PauseMenuButtonHover>();
+            if (hover == null) hover = button.gameObject.AddComponent<PauseMenuButtonHover>();
+            hover.ConfigureAudio(pauseButtonHoverSound, pauseButtonClickSound, pauseButtonHoverVolume, pauseButtonClickVolume);
+        }
+    }
+
     private void RefreshUiFromSettings()
     {
         if (SettingsManager.Current == null) return;
@@ -279,105 +277,6 @@ public class PauseMenu : MonoBehaviour
         slider.wholeNumbers = false;
         slider.minValue = min;
         slider.maxValue = max;
-    }
-
-    private void ApplyGrimoirePresentation()
-    {
-        if (pauseMenuRoot == null)
-            return;
-
-        CanvasScaler scaler = GetComponent<CanvasScaler>();
-        if (scaler != null)
-        {
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
-        }
-
-        // The settings view is composed from the project's UI sprites at runtime;
-        // no baked screenshot or generated UI backdrop is used.
-        BuildIllustratedLayout();
-
-        foreach (TMP_Text text in pauseMenuRoot.GetComponentsInChildren<TMP_Text>(true))
-        {
-            if (grimoireFont != null) text.font = grimoireFont;
-            bool heading = text.text.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 || text.text.Equals("menu", StringComparison.OrdinalIgnoreCase);
-            text.color = heading ? new Color(0.98f, 0.78f, 0.38f, 1f) : new Color(0.97f, 0.93f, 0.84f, 1f);
-        }
-
-        foreach (Button button in pauseMenuRoot.GetComponentsInChildren<Button>(true))
-        {
-            Image image = button.GetComponent<Image>();
-            if (image == null || grimoireButtonNormal == null) continue;
-            image.sprite = grimoireButtonNormal;
-            button.transition = Selectable.Transition.SpriteSwap;
-            button.spriteState = new SpriteState { highlightedSprite = grimoireButtonHover, pressedSprite = grimoireButtonPressed, selectedSprite = grimoireButtonHover, disabledSprite = grimoireButtonNormal };
-        }
-
-        foreach (Slider slider in pauseMenuRoot.GetComponentsInChildren<Slider>(true))
-        {
-            Image track = slider.targetGraphic as Image;
-            if (track != null && grimoireSliderTrack != null) track.sprite = grimoireSliderTrack;
-            Image fill = slider.fillRect != null ? slider.fillRect.GetComponent<Image>() : null;
-            if (fill != null && grimoireSliderFill != null) fill.sprite = grimoireSliderFill;
-            Image knob = slider.handleRect != null ? slider.handleRect.GetComponent<Image>() : null;
-            if (knob != null && grimoireSliderKnob != null) knob.sprite = grimoireSliderKnob;
-        }
-
-        foreach (Image image in pauseMenuRoot.GetComponentsInChildren<Image>(true))
-        {
-            if (image.name == "GrimoirePauseArtwork") continue;
-            if (image.GetComponentInParent<Button>() != null || image.GetComponentInParent<Slider>() != null || image.GetComponentInParent<TMP_Dropdown>() != null || image.GetComponentInParent<Toggle>() != null) continue;
-            if (grimoireWindow != null) image.sprite = grimoireWindow;
-        }
-    }
-
-    private void BuildIllustratedLayout()
-    {
-        RectTransform root = pauseMenuRoot.GetComponent<RectTransform>();
-        if (root == null)
-            return;
-
-        root.anchorMin = Vector2.zero;
-        root.anchorMax = Vector2.one;
-        root.offsetMin = Vector2.zero;
-        root.offsetMax = Vector2.zero;
-        root.localScale = Vector3.one;
-
-        Transform existingArtwork = root.Find("GrimoirePauseArtwork");
-        if (existingArtwork != null)
-            existingArtwork.gameObject.SetActive(false);
-
-        // The legacy Window prefabs use a six-times root scale. Keep that scale
-        // so their existing child controls remain the intended readable size, but
-        // place them inside the illustrated left/right pages.
-        PlaceLivePanel(mainPanel, new Vector2(-505f, 0f), new Vector2(60f, 128f));
-        PlaceLivePanel(audioPanel, new Vector2(245f, 0f), new Vector2(166f, 128f));
-        PlaceLivePanel(controlsPanel, new Vector2(245f, 0f), new Vector2(166f, 128f));
-        PlaceLivePanel(graphicsPanel, new Vector2(245f, 0f), new Vector2(166f, 128f));
-    }
-
-    private static void PlaceLivePanel(GameObject panel, Vector2 position, Vector2 logicalSize)
-    {
-        if (panel == null)
-            return;
-
-        RectTransform rect = panel.GetComponent<RectTransform>();
-        if (rect == null)
-            return;
-
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = logicalSize;
-        rect.localScale = Vector3.one * 6f;
-
-        // The panel sprite belongs to the replaced Wood UI. Hide it while
-        // retaining its layout groups and all child controls.
-        Image oldWindow = panel.GetComponent<Image>();
-        if (oldWindow != null)
-            oldWindow.color = new Color(1f, 1f, 1f, 0f);
     }
 
     private void RefreshAudioValueLabels()
@@ -414,30 +313,12 @@ public class PauseMenu : MonoBehaviour
 
     private void ShowPanel(GameObject panel)
     {
-        if (illustratedView != null)
-        {
-            illustratedView.ShowPage(panel == audioPanel ? PauseMenuIllustratedView.Page.Audio : panel == controlsPanel ? PauseMenuIllustratedView.Page.Controls : panel == graphicsPanel ? PauseMenuIllustratedView.Page.Graphics : PauseMenuIllustratedView.Page.Main);
-            return;
-        }
         // MainPanel is the persistent left-hand navigation window, not a page.
         // Keep it visible while a settings panel is open on the right.
         if (mainPanel != null) mainPanel.SetActive(true);
         if (audioPanel != null) audioPanel.SetActive(panel == audioPanel);
         if (controlsPanel != null) controlsPanel.SetActive(panel == controlsPanel);
         if (graphicsPanel != null) graphicsPanel.SetActive(panel == graphicsPanel);
-        SetActiveNavigationButton(panel == audioPanel ? audioButton : panel == controlsPanel ? controlsButton : panel == graphicsPanel ? graphicsButton : null);
-    }
-
-    private void SetActiveNavigationButton(Button activeButton)
-    {
-        foreach (Button button in new[] { audioButton, controlsButton, graphicsButton })
-        {
-            if (button == null)
-                continue;
-            Image image = button.GetComponent<Image>();
-            if (image != null && grimoireButtonNormal != null)
-                image.sprite = button == activeButton && grimoireButtonHover != null ? grimoireButtonHover : grimoireButtonNormal;
-        }
     }
 
     private void OpenPanel(GameObject panel)
@@ -503,7 +384,7 @@ public class PauseMenu : MonoBehaviour
     private void SaveRigidbodies()
     {
         RigidbodySaveFile save = new RigidbodySaveFile();
-        foreach (Rigidbody body in FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (Rigidbody body in FindObjectsByType<Rigidbody>(FindObjectsInactive.Exclude))
         {
             save.bodies.Add(new RigidbodyState
             {

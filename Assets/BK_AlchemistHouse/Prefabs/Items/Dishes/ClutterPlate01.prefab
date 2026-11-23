@@ -157,6 +157,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Tray
   uprightLocalEulerAngles: {x: -90, y: 0, z: 0}
   rotationTolerance: 90
+  pickupDropProtectionDuration: 0.3
+  heldRotationStrength: 2
   attachmentCollider: {fileID: 6651859192989353766}
   attachedGameObjects: []
 --- !u!1 &2752694207482479697
@@ -210,5 +212,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.21914339, y: 0.21384709, z: 0.03698376}
-  m_Center: {x: -0.0032827854, y: 0.004940942, z: 0.03150813}
+  m_Size: {x: 0.21914339, y: 0.21384709, z: 0.01579332}
+  m_Center: {x: -0.0032827854, y: 0.004940942, z: 0.020912908}

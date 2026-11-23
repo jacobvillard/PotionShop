@@ -87,3 +87,14 @@ Licensed under [Creative Commons Attribution 4.0 International](https://creative
 ## 2D Art
 
 - **Magic Circle.png** — GG Cannon. Modified from the original (colour changed to white and transparency adjusted). Source: https://commons.wikimedia.org/wiki/File:Magic_Circle.png. Licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Gold UI Frame Game Button Medieval Border Design** — upklyak via Magnific. Source: [Magnific](https://www.magnific.com/free-vector/gold-ui-frame-game-button-medieval-border-design_378758884.htm).
+- **Gradient Golden Luxury Frame Template** — Magnific. Source: [Magnific](https://www.magnific.com/free-vector/gradient-golden-luxury-frame-template_16135866.htm).
+- **Magic Staff Icon Devil Trident Spear Cartoon** — Magnific. Source: [Magnific](https://www.magnific.com/free-vector/magic-staff-icon-devil-trident-spear-cartoon_44873025.htm).
+- **Star icon** — Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icon/star_10966862).
+- **Play Button Arrowhead icon** — Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icon/play-button-arrowhead_27223).
+- **Sound icons** — created by Bharat Icons via Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icons/sound).
+- **Computer icons** — created by Anjunasa Zayyan Althea Mulya via Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icons/computer).
+- **Monitor icons** — created by Magnific via Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icons/monitor).
+- **Home icons** — created by Dave Gandy via Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icons/home).
+- **Quit icons** — created by VectorPortal via Flaticon. Source: [Flaticon](https://www.flaticon.com/free-icons/quit).
+- **Calligraphic Ornamental Frames Set** — pch.vector via Magnific. Source: [Magnific](https://www.magnific.com/free-vector/calligraphic-ornamental-frames-set_8608971.htm).

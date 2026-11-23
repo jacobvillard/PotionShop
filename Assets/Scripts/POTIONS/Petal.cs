@@ -65,7 +65,9 @@ public class Petal : MonoBehaviour, ICauldronIngredient
     [SerializeField] private bool preserveTimerPrefabScale = true;
     [SerializeField, Min(0f)] private float timerHeight = 0.25f;
 
-    private readonly HashSet<int> activeDryingSources = new HashSet<int>();
+    // Keep the source objects rather than their deprecated instance IDs. This
+    // also makes the relationship explicit when diagnosing overlapping dryers.
+    private readonly HashSet<UnityEngine.Object> activeDryingSources = new HashSet<UnityEngine.Object>();
     private readonly List<MaterialColour> materialColours = new List<MaterialColour>();
     private float dryingDuration;
     private bool isCooking;
@@ -86,6 +88,7 @@ public class Petal : MonoBehaviour, ICauldronIngredient
     public float DryingProgress => dryingProgress;
     public float CookingProgress => cookingProgress;
     public float CookingDuration => cookingDuration;
+    public float RemainingCookingTime => Mathf.Max(0f, cookingDuration - cookingProgress);
     public bool IsDrying => activeDryingSources.Count > 0 && state == PetalState.Fresh;
     public bool IsCooking => isCooking;
     public event Action<PetalState> StateChanged;
@@ -146,7 +149,6 @@ public class Petal : MonoBehaviour, ICauldronIngredient
     }
 
     /// <summary>Begins or resumes drying. Multiple drying boxes can safely overlap.</summary>
-    [Obsolete("Obsolete")]
     public void BeginDrying(UnityEngine.Object dryingSource, float duration)
     {
         if (state != PetalState.Fresh || dryingSource == null)
@@ -155,7 +157,7 @@ public class Petal : MonoBehaviour, ICauldronIngredient
         }
 
         dryingDuration = Mathf.Max(0f, duration);
-        activeDryingSources.Add(dryingSource.GetInstanceID());
+        activeDryingSources.Add(dryingSource);
 
         if (dryingDuration <= 0f)
         {
@@ -171,12 +173,11 @@ public class Petal : MonoBehaviour, ICauldronIngredient
     }
 
     /// <summary>Pauses drying from this source without losing any accumulated time.</summary>
-    [Obsolete("Obsolete")]
     public void StopDrying(UnityEngine.Object dryingSource)
     {
         if (dryingSource != null)
         {
-            activeDryingSources.Remove(dryingSource.GetInstanceID());
+            activeDryingSources.Remove(dryingSource);
         }
 
         UpdateProcessingTimer();
@@ -205,6 +206,19 @@ public class Petal : MonoBehaviour, ICauldronIngredient
         isCooking = false;
         UpdateProcessingTimer();
         UpdateCookingAudio();
+    }
+
+    /// <summary>Advances a cooking station's shared timer without waiting for a frame.</summary>
+    public void AdvanceCooking(float seconds)
+    {
+        if (seconds <= 0f || state == PetalState.Cooked)
+            return;
+
+        cookingProgress = Mathf.Min(cookingDuration, cookingProgress + seconds);
+        ApplyCookingAppearance();
+
+        if (cookingProgress >= cookingDuration)
+            SetCooked();
     }
 
     public void SetCooked()
