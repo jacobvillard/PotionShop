@@ -54,6 +54,12 @@ public class PlayerInteraction : MonoBehaviour
     private float originalAngularDrag;
     private bool isPotionLayer;
     private bool isItemLayer;
+    private bool interactionsBlocked;
+
+    public bool IsHoldingObject => heldRigidbody != null;
+    public Camera PlayerCamera => playerCamera;
+
+    public void SetInteractionsBlocked(bool blocked) => interactionsBlocked = blocked;
 
     private struct ReturnOrigin
     {
@@ -82,29 +88,29 @@ public class PlayerInteraction : MonoBehaviour
         if (Time.timeScale == 0f)
             return;
 
-        if (Keyboard.current == null)
-            return;
-
-        if (SettingsManager.InteractPressed())
+        if (!interactionsBlocked && !MortarStation.BlocksPause && Keyboard.current != null)
         {
-            if (heldRigidbody != null)
+            if (SettingsManager.InteractPressed())
             {
-                DropObject();
+                if (heldRigidbody != null)
+                {
+                    DropObject();
+                }
+                else
+                {
+                    TryInteract();
+                }
             }
-            else
-            {
-                TryInteract();
-            }
-        }
-        
-        if (heldRigidbody != null && SettingsManager.UsePressed())
-        {
-            IUseable useable =
-                heldRigidbody.GetComponentInParent<IUseable>();
 
-            if (useable != null)
+            if (heldRigidbody != null && SettingsManager.UsePressed())
             {
-                useable.Use();
+                IUseable useable =
+                    heldRigidbody.GetComponentInParent<IUseable>();
+
+                if (useable != null)
+                {
+                    useable.Use();
+                }
             }
         }
 
@@ -174,6 +180,14 @@ public class PlayerInteraction : MonoBehaviour
 
         Rigidbody rb =
             hit.collider.attachedRigidbody;
+
+        if (rb != null && rb.GetComponentInParent<MortarStation>() is MortarStation mortar)
+        {
+            if (mortar.TryCollectOutput(rb, this))
+                return;
+
+            mortar.ReleaseStagedIngredient(rb);
+        }
 
         // Mark a sinkable as held before unlocking it. Changing its parent can
         // synchronously generate trigger events, so this must happen before
@@ -362,7 +376,9 @@ public class PlayerInteraction : MonoBehaviour
 
     private void DropObject()
     {
+        Rigidbody dropped = heldRigidbody;
         ReleaseHeldObject();
+        MortarStation.TryStageDroppedIngredient(dropped);
     }
 
     private void ReleaseHeldObject()

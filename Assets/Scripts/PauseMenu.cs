@@ -65,6 +65,7 @@ public class PauseMenu : MonoBehaviour
     private const string RigidbodySaveFileName = "rigidbodies.save";
     private bool open;
     private bool externalMenuCursorActive;
+    private bool stationCursorActive;
     private string awaitingBinding;
     private static string RigidbodySavePath => Path.Combine(Application.persistentDataPath, RigidbodySaveFileName);
 
@@ -96,7 +97,9 @@ public class PauseMenu : MonoBehaviour
     private void Update()
     {
         if (!externalMenuCursorActive &&
+            !stationCursorActive &&
             !SkillCheck.BlocksPause &&
+            !MortarStation.BlocksPause &&
             Keyboard.current != null &&
             Keyboard.current.escapeKey.wasPressedThisFrame)
         {
@@ -112,7 +115,7 @@ public class PauseMenu : MonoBehaviour
         // pause root while this controller still considers the menu open.
         if (!open)
         {
-            if (!externalMenuCursorActive)
+            if (!externalMenuCursorActive && !stationCursorActive)
             {
                 // UI/EventSystem processing can release the cursor after Escape was
                 // handled, so apply the gameplay cursor state at the end of frame.
@@ -127,9 +130,20 @@ public class PauseMenu : MonoBehaviour
             pauseMenuRoot.SetActive(true);
     }
 
+    public bool IsOpen => open;
     public void TogglePause() => SetPaused(!open);
     public void Pause() => SetPaused(true);
     public void Resume() => SetPaused(false);
+
+    /// <summary>
+    /// Keeps the gameplay cursor released while using a world station (such as the mortar)
+    /// without opening the pause UI or pausing Time.timeScale.
+    /// </summary>
+    public void SetStationCursorActive(bool active)
+    {
+        stationCursorActive = active;
+        ApplyCursorState();
+    }
 
     /// <summary>
     /// Keeps the gameplay cursor released for full-screen menus (such as the Potiondex)
@@ -141,9 +155,7 @@ public class PauseMenu : MonoBehaviour
         // The Potiondex is a full-screen menu: freeze gameplay without showing
         // the pause root. On close, only resume if PauseMenu itself is closed.
         Time.timeScale = active || open ? 0f : 1f;
-        MainMenuCursor menuCursor = GetComponent<MainMenuCursor>();
-        if (menuCursor != null) menuCursor.SetCursorActive(active || open);
-        else { Cursor.lockState = active || open ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = active || open; }
+        ApplyCursorState();
     }
 
     public void SetPaused(bool paused)
@@ -159,12 +171,22 @@ public class PauseMenu : MonoBehaviour
             ShowPanel(mainPanel);
             UpdateBindingLabels();
         }
-        Time.timeScale = open ? 0f : 1f;
-        MainMenuCursor menuCursor = GetComponent<MainMenuCursor>();
-        if (menuCursor != null) menuCursor.SetCursorActive(open || externalMenuCursorActive);
-        else { Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = open; }
+        Time.timeScale = open || externalMenuCursorActive ? 0f : 1f;
+        ApplyCursorState();
         if (pauseMenuRoot != null) pauseMenuRoot.SetActive(open);
         PauseStateChanged?.Invoke(open);
+    }
+
+    private void ApplyCursorState()
+    {
+        bool showCursor = open || externalMenuCursorActive || stationCursorActive;
+        MainMenuCursor menuCursor = GetComponent<MainMenuCursor>();
+        if (menuCursor != null) menuCursor.SetCursorActive(showCursor);
+        else
+        {
+            Cursor.lockState = showCursor ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = showCursor;
+        }
     }
 
     public void OpenMain() => OpenPanel(mainPanel);

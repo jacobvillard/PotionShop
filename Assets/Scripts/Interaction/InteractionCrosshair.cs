@@ -23,6 +23,14 @@ public class InteractionCrosshair : MonoBehaviour
     [SerializeField] private Color normalColour = Color.white;
     [SerializeField] private Color interactableColour = Color.green;
 
+    private bool suppressed;
+
+    public void SetSuppressed(bool value)
+    {
+        suppressed = value;
+        ApplyCrosshairVisibility();
+    }
+
     private void Awake()
     {
         if (playerCamera == null)
@@ -31,6 +39,13 @@ public class InteractionCrosshair : MonoBehaviour
 
     private void Update()
     {
+        if (suppressed)
+        {
+            ApplyCrosshairVisibility();
+            return;
+        }
+
+        ApplyCrosshairVisibility();
         bool hovering = CheckForInteractable();
 
         float targetZ = hovering
@@ -60,6 +75,16 @@ public class InteractionCrosshair : MonoBehaviour
 
         if (crosshairSecondaryImage != null)
             crosshairSecondaryImage.color = targetColour;
+    }
+
+    private void ApplyCrosshairVisibility()
+    {
+        bool visible = !suppressed;
+        if (crosshairPrimaryImage != null && crosshairPrimaryImage.enabled != visible)
+            crosshairPrimaryImage.enabled = visible;
+
+        if (crosshairSecondaryImage != null && crosshairSecondaryImage.enabled != visible)
+            crosshairSecondaryImage.enabled = visible;
     }
 
     private bool CheckForInteractable()

@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
     /// changing the current no-jump movement behaviour.
     /// </summary>
     public float JumpHeight => jumpHeight;
+    public Transform CameraTransform => cameraTransform;
 
     [Header("Mouse Look")]
     [SerializeField] private Transform cameraTransform;
@@ -48,6 +49,13 @@ public class PlayerController : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    private void OnDisable()
+    {
+        velocity = Vector3.zero;
+        smoothedMouseDelta = Vector2.zero;
+        mouseSmoothVelocity = Vector2.zero;
     }
 
     private void Update()
