@@ -55,11 +55,22 @@ public class PlayerInteraction : MonoBehaviour
     private bool isPotionLayer;
     private bool isItemLayer;
     private bool interactionsBlocked;
+    private UncleNote heldNote;
 
     public bool IsHoldingObject => heldRigidbody != null;
+    internal ShelfPotion HeldShelfPotion => heldRigidbody != null ? heldRigidbody.GetComponent<ShelfPotion>() : null;
+    public bool IsReadingNote => heldNote != null;
     public Camera PlayerCamera => playerCamera;
 
     public void SetInteractionsBlocked(bool blocked) => interactionsBlocked = blocked;
+
+    internal void ReadNote(UncleNote note)
+    {
+        if (heldNote != null || heldRigidbody != null || playerCamera == null) return;
+
+        if (note.TryHoldUp())
+            heldNote = note;
+    }
 
     private struct ReturnOrigin
     {
@@ -92,7 +103,12 @@ public class PlayerInteraction : MonoBehaviour
         {
             if (SettingsManager.InteractPressed())
             {
-                if (heldRigidbody != null)
+                if (heldNote != null)
+                {
+                    heldNote.Drop();
+                    heldNote = null;
+                }
+                else if (heldRigidbody != null)
                 {
                     DropObject();
                 }
@@ -176,6 +192,12 @@ public class PlayerInteraction : MonoBehaviour
             activeNeedle.CancelControl();
             if (ReferenceEquals(interactable, activeNeedle))
                 return;
+        }
+
+        if (interactable is UncleNote note)
+        {
+            note.Interact();
+            return;
         }
 
         Rigidbody rb =
@@ -293,6 +315,15 @@ public class PlayerInteraction : MonoBehaviour
         return true;
     }
 
+    internal bool TryReleaseForShelf(ShelfPotion potion)
+    {
+        if (heldRigidbody == null || HeldShelfPotion != potion || Time.timeScale == 0f)
+            return false;
+
+        ReleaseHeldObject();
+        return true;
+    }
+
     private void MoveHeldObject()
     {
         Vector3 targetPosition =
@@ -378,6 +409,10 @@ public class PlayerInteraction : MonoBehaviour
     {
         Rigidbody dropped = heldRigidbody;
         ReleaseHeldObject();
+        if (dropped.TryGetComponent<ShelfPotion>(out var potion) &&
+            PotionShelf.TryStock(this, potion, interactDistance, interactionMask))
+            return;
+
         MortarStation.TryStageDroppedIngredient(dropped);
     }
 

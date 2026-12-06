@@ -738,7 +738,8 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
 
         Transform currentParent = transform.parent;
         SfxAudio.PlayAt(potionConversionSfx, transform.position, potionConversionSfxVolume);
-        Instantiate(recipe.potionPrefab, transform.position, transform.rotation, currentParent);
+        GameObject bottled = Instantiate(recipe.potionPrefab, transform.position, transform.rotation, currentParent);
+        bottled.AddComponent<ShelfPotion>().Initialize(recipe.potionName, recipe.potionPrefab.transform.rotation);
         PotiondexProgress.MarkBrewed(recipe.potionName);
         Destroy(gameObject);
     }

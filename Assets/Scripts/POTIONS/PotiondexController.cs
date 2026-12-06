@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -65,11 +66,17 @@ public sealed class PotiondexController : MonoBehaviour
         public Vector2 cornerSign;
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void CreateForScene()
+    internal static void CreateForScene(Scene scene)
     {
-        if (FindAnyObjectByType<PotiondexController>() == null)
-            new GameObject("Potiondex Controller").AddComponent<PotiondexController>();
+        foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+        {
+            if (sceneRoot.GetComponentInChildren<PotiondexController>(true) != null)
+                return;
+        }
+
+        var controller = new GameObject("Potiondex Controller");
+        SceneManager.MoveGameObjectToScene(controller, scene);
+        controller.AddComponent<PotiondexController>();
     }
 
     private void Awake()
@@ -87,7 +94,7 @@ public sealed class PotiondexController : MonoBehaviour
         BuildData();
         BuildMap(area);
         BuildMagicalBackdrop();
-        BuildMagicalBorder();
+        BuildMagicalBorder(root.transform);
         BuildTooltip();
         BuildCloseButton();
         Canvas rootCanvas = root.GetComponentInParent<Canvas>();
@@ -111,12 +118,12 @@ public sealed class PotiondexController : MonoBehaviour
         if (playerController != null) playerController.enabled = playerControllerWasEnabled;
     }
 
-    private static GameObject FindRootCodex()
+    private GameObject FindRootCodex()
     {
         // GameObject.Find ignores inactive hierarchy entries; RootCodex is intentionally
         // saved closed, so include inactive scene objects as well.
         RectTransform rootTransform = Resources.FindObjectsOfTypeAll<RectTransform>()
-            .FirstOrDefault(candidate => candidate.name == "RootCodex" && candidate.gameObject.scene.IsValid());
+            .FirstOrDefault(candidate => candidate.name == "RootCodex" && candidate.gameObject.scene == gameObject.scene);
         return rootTransform == null ? null : rootTransform.gameObject;
     }
 
@@ -137,7 +144,9 @@ public sealed class PotiondexController : MonoBehaviour
         }
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
-        if (keyboard.kKey.wasPressedThisFrame && (!MortarStation.IsAnyActive || root.activeSelf)) SetOpen(!root.activeSelf);
+        if (keyboard.kKey.wasPressedThisFrame &&
+            (root.activeSelf || (Time.timeScale > 0f && !MortarStation.IsAnyActive && !SkillCheck.BlocksPause)))
+            SetOpen(!root.activeSelf);
         if (root.activeSelf && keyboard.escapeKey.wasPressedThisFrame) SetOpen(false);
         // Do not refresh node visuals while a reveal is in progress: Refresh would
         // replace the lock before the travelling path has reached its destination.
@@ -230,37 +239,60 @@ public sealed class PotiondexController : MonoBehaviour
         magicalFlare.SetSiblingIndex(0);
     }
 
-    private void BuildMagicalBorder()
+    internal TMP_FontAsset MenuFont => font;
+    internal Sprite MenuShape => RoundedSprite;
+    internal static readonly Color CloseButtonColor = new Color(.35f, .16f, .2f, .95f);
+
+    internal void StyleCompanionPanel(Image panel)
+    {
+        Transform area = root.transform.Find("DraggableArea");
+        if (area.TryGetComponent<Image>(out var backdrop))
+            panel.color = backdrop.color;
+
+        if (settings.magicalFlareSprite != null)
+        {
+            Image flare = NewImage("Magical Flare", panel.transform);
+            flare.sprite = settings.magicalFlareSprite;
+            flare.color = settings.magicalFlareColor;
+            flare.raycastTarget = false;
+            flare.preserveAspect = true;
+            flare.rectTransform.sizeDelta = Vector2.one * Mathf.Min(settings.magicalFlareSize, panel.rectTransform.rect.height - 40f);
+        }
+
+        BuildMagicalBorder(panel.transform);
+    }
+
+    private void BuildMagicalBorder(Transform frame)
     {
         Color outer = new Color(.42f, .22f, .66f, .9f);
         Color inner = new Color(.78f, .61f, 1f, .78f);
-        CreateBorderEdge("Top rune border", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -15f), new Vector2(-28f, -10f), outer);
-        CreateBorderEdge("Bottom rune border", Vector2.zero, new Vector2(1f, 0f), new Vector2(28f, 10f), new Vector2(-28f, 15f), outer);
-        CreateBorderEdge("Left rune border", Vector2.zero, new Vector2(0f, 1f), new Vector2(10f, 28f), new Vector2(15f, -28f), outer);
-        CreateBorderEdge("Right rune border", new Vector2(1f, 0f), Vector2.one, new Vector2(-15f, 28f), new Vector2(-10f, -28f), outer);
-        CreateBorderCrest(new Vector2(.5f, 1f), new Vector2(0f, -14f), 0f, inner);
-        CreateBorderCrest(new Vector2(.5f, 0f), new Vector2(0f, 14f), 180f, inner);
-        CreateBorderGem(new Vector2(0f, 1f), new Vector2(17f, -17f), inner);
-        CreateBorderGem(new Vector2(1f, 1f), new Vector2(-17f, -17f), inner);
-        CreateBorderGem(Vector2.zero, new Vector2(17f, 17f), inner);
-        CreateBorderGem(new Vector2(1f, 0f), new Vector2(-17f, 17f), inner);
+        CreateBorderEdge(frame, "Top rune border", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -15f), new Vector2(-28f, -10f), outer);
+        CreateBorderEdge(frame, "Bottom rune border", Vector2.zero, new Vector2(1f, 0f), new Vector2(28f, 10f), new Vector2(-28f, 15f), outer);
+        CreateBorderEdge(frame, "Left rune border", Vector2.zero, new Vector2(0f, 1f), new Vector2(10f, 28f), new Vector2(15f, -28f), outer);
+        CreateBorderEdge(frame, "Right rune border", new Vector2(1f, 0f), Vector2.one, new Vector2(-15f, 28f), new Vector2(-10f, -28f), outer);
+        CreateBorderCrest(frame, new Vector2(.5f, 1f), new Vector2(0f, -14f), 0f, inner);
+        CreateBorderCrest(frame, new Vector2(.5f, 0f), new Vector2(0f, 14f), 180f, inner);
+        CreateBorderGem(frame, new Vector2(0f, 1f), new Vector2(17f, -17f), inner);
+        CreateBorderGem(frame, new Vector2(1f, 1f), new Vector2(-17f, -17f), inner);
+        CreateBorderGem(frame, Vector2.zero, new Vector2(17f, 17f), inner);
+        CreateBorderGem(frame, new Vector2(1f, 0f), new Vector2(-17f, 17f), inner);
     }
 
-    private void CreateBorderEdge(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color color)
+    private void CreateBorderEdge(Transform frame, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color color)
     {
-        Image edge = NewImage(name, root.transform); edge.sprite = settings.borderLineSprite != null ? settings.borderLineSprite : RoundedSprite; edge.type = Image.Type.Sliced; edge.color = color; edge.raycastTarget = false;
+        Image edge = NewImage(name, frame); edge.sprite = settings.borderLineSprite != null ? settings.borderLineSprite : RoundedSprite; edge.type = Image.Type.Sliced; edge.color = color; edge.raycastTarget = false;
         edge.rectTransform.anchorMin = anchorMin; edge.rectTransform.anchorMax = anchorMax; edge.rectTransform.offsetMin = offsetMin; edge.rectTransform.offsetMax = offsetMax;
     }
 
-    private void CreateBorderGem(Vector2 anchor, Vector2 position, Color color)
+    private void CreateBorderGem(Transform frame, Vector2 anchor, Vector2 position, Color color)
     {
-        Image gem = NewImage("Rune gem", root.transform); gem.sprite = settings.borderGemSprite != null ? settings.borderGemSprite : RoundedSprite; gem.color = color; gem.raycastTarget = false;
+        Image gem = NewImage("Rune gem", frame); gem.sprite = settings.borderGemSprite != null ? settings.borderGemSprite : RoundedSprite; gem.color = color; gem.raycastTarget = false;
         gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = anchor; gem.rectTransform.anchoredPosition = position; gem.rectTransform.sizeDelta = new Vector2(12f, 12f); gem.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
     }
 
-    private void CreateBorderCrest(Vector2 anchor, Vector2 position, float rotation, Color color)
+    private void CreateBorderCrest(Transform frame, Vector2 anchor, Vector2 position, float rotation, Color color)
     {
-        Image crest = NewImage("Arcane crest", root.transform); crest.sprite = settings.borderCrestSprite != null ? settings.borderCrestSprite : RoundedSprite; crest.color = color; crest.raycastTarget = false;
+        Image crest = NewImage("Arcane crest", frame); crest.sprite = settings.borderCrestSprite != null ? settings.borderCrestSprite : RoundedSprite; crest.color = color; crest.raycastTarget = false;
         crest.rectTransform.anchorMin = crest.rectTransform.anchorMax = anchor; crest.rectTransform.anchoredPosition = position; crest.rectTransform.sizeDelta = new Vector2(92f, 22f); crest.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotation);
     }
 
@@ -409,7 +441,7 @@ public sealed class PotiondexController : MonoBehaviour
 
     private void BuildCloseButton()
     {
-        Image buttonImage = NewImage("Close Potiondex", root.transform); buttonImage.sprite = RoundedSprite; buttonImage.type = Image.Type.Sliced; buttonImage.color = new Color(.35f, .16f, .2f, .95f);
+        Image buttonImage = NewImage("Close Potiondex", root.transform); buttonImage.sprite = RoundedSprite; buttonImage.type = Image.Type.Sliced; buttonImage.color = CloseButtonColor;
         RectTransform rect = buttonImage.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f); rect.pivot = new Vector2(1f, 1f); rect.anchoredPosition = new Vector2(-38f, -38f); rect.sizeDelta = new Vector2(176f, 38f);
         Button button = buttonImage.gameObject.AddComponent<Button>(); button.onClick.AddListener(() => SetOpen(false));
         TextMeshProUGUI text = NewText("CLOSE CODEX", buttonImage.transform, 14f, Color.white); text.alignment = TextAlignmentOptions.Center; Stretch(text.rectTransform, 0f);

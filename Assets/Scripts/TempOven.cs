@@ -138,9 +138,10 @@ public class TempOven : MonoBehaviour, IInteractable
         
         
 
+        float cookSpeed = ShopProgress.Has(ShopProgress.Oven) ? 4f / 3f : 1f;
         remainingCookTime = Mathf.Max(
             0f,
-            remainingCookTime - Time.deltaTime
+            remainingCookTime - Time.deltaTime * cookSpeed
         );
 
         if (skillCheckUi != null && skillCheckUi.IsOpen)

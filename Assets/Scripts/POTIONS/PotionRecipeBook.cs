@@ -58,16 +58,40 @@ public class PotionRecipeBook : ScriptableObject
         if (recipe == null) return "Formula data not found.";
         List<string> ingredients = new List<string>();
         foreach (LiquidRequirement liquid in recipe.liquids)
-            if (liquid != null && liquid.amount > 0f) ingredients.Add($"{liquid.amount:0.#} × {liquid.ingredient}");
+            if (liquid != null && liquid.amount > 0f) ingredients.Add($"{liquid.amount:0.#}x {liquid.ingredient}");
         foreach (PetalRequirement petal in recipe.petals)
-            if (petal != null && petal.amount > 0) ingredients.Add($"{petal.amount} × {petal.state} {petal.type} petal");
+        {
+            if (petal == null || petal.amount <= 0) continue;
+            string flower = GetFlowerName(petal.type);
+            string unit = petal.amount == 1 ? "petal" : "petals";
+            ingredients.Add($"{petal.amount}x {petal.state} {flower} {unit}");
+        }
         foreach (AdditionalIngredientRequirement item in recipe.additionalIngredients)
-            if (item != null && !string.IsNullOrWhiteSpace(item.ingredientId)) ingredients.Add($"{item.amount} × {Readable(item.ingredientId)}");
+            if (item != null && item.amount > 0 && !string.IsNullOrWhiteSpace(item.ingredientId))
+                ingredients.Add($"{item.amount}x {Readable(item.ingredientId)}");
+        if (recipe.requiresBoiled) ingredients.Add("Requires boiling.");
         return ingredients.Count == 0 ? "No ingredients recorded." : string.Join("\n", ingredients);
     }
 
-    private static string Readable(string id) => id.Replace("ingredient:", "").Replace("essence_", "")
-        .Replace(':', ' ').Replace('-', ' ').Replace('_', ' ');
+    private static string GetFlowerName(PetalType type) => type switch
+    {
+        PetalType.WhiteDaisy => "white daisy",
+        PetalType.PinkDaisy => "pink daisy",
+        _ => type.ToString().ToLowerInvariant()
+    };
+
+    private static string Readable(string id)
+    {
+        const string essencePrefix = "essence_";
+        const string ingredientPrefix = "ingredient:";
+        if (id.StartsWith(essencePrefix, StringComparison.OrdinalIgnoreCase))
+            return id.Substring(essencePrefix.Length).Replace('_', ' ') + " essence";
+
+        if (id.StartsWith(ingredientPrefix, StringComparison.OrdinalIgnoreCase))
+            id = id.Substring(ingredientPrefix.Length);
+
+        return id.Replace(':', ' ').Replace('-', ' ').Replace('_', ' ');
+    }
 
     public bool TryGetMatchingRecipe(Cauldron cauldron, out PotionRecipe matchingRecipe)
     {

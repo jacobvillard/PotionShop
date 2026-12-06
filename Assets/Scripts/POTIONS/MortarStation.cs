@@ -26,8 +26,14 @@ public class MortarStation : MonoBehaviour, IInteractable
     [SerializeField] private Transform pestleTip;
     [SerializeField] private Transform pestleVisual;
     [SerializeField, Min(1)] private int requiredHitCount = 6;
-    [Tooltip("Minimum downward swing speed at contact, in degrees per second.")]
-    [SerializeField, Min(0f)] private float impactThreshold = 100f;
+    [Tooltip("Minimum circular mouse speed in degrees per second.")]
+    [SerializeField, Min(1f)] private float minimumGrindSpeed = 300f;
+    [Tooltip("Seconds the mouse must sustain the minimum circular speed to smash.")]
+    [SerializeField, Min(.1f)] private float grindTimePerSmash = .9f;
+    [Tooltip("Top speed of the pestle animation in degrees per second.")]
+    [SerializeField, Min(1f)] private float pestleSpinSpeed = 900f;
+    [Tooltip("How quickly the pestle animation speeds up or slows down.")]
+    [SerializeField, Min(1f)] private float pestleSpinAcceleration = 1800f;
     [SerializeField] private AudioClip impactSound;
     [SerializeField] private Mesh fragmentMesh;
     [SerializeField] private Material fragmentMaterial;
@@ -62,13 +68,12 @@ public class MortarStation : MonoBehaviour, IInteractable
     [SerializeField, Min(.0001f)] private float maxFlyingGrainSize = .00085f;
 
     private const float LiftAngle = 30f;
-    private const float RearmAngle = 22f;
-    private const float SwingDegreesPerScreen = 540f;
+    private const float SmashLiftTime = .12f;
+    private const float SmashStrikeTime = .07f;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorProperty = Shader.PropertyToID("_Color");
 
     private const int PetalsPerBatch = 3;
-    private const float BowlRadius = .105f;
     private const float BowlSurfaceHeight = .09f;
     private const float BowlOpeningRadius = .073f;
     private const float LoadedIngredientHeight = .064f;
@@ -108,11 +113,17 @@ public class MortarStation : MonoBehaviour, IInteractable
     private Vector3 dragOffset;
 
     private Quaternion pestleContactRotation;
+    private Vector3 pestlePivotRestPosition;
+    private Vector3 grindPivotLocalPosition;
     private Vector3 pestleVisualOffset;
     private Quaternion pestleVisualRotation;
-    private float pestleAngle;
-    private bool strokeArmed;
-    private bool grippingPestle;
+    private float smashElapsed = -1f;
+    private Vector2? previousGrindPosition;
+    private Vector2 previousGrindDirection;
+    private float displayedGrindAngle;
+    private float displayedGrindSpeed;
+    private float grindSpeed;
+    private float sustainedGrindTime;
     private GameObject fragments;
     private Mesh powderMesh;
     private Texture2D powderTexture;
@@ -172,12 +183,14 @@ public class MortarStation : MonoBehaviour, IInteractable
         if (pestlePivot != null)
         {
             pestleContactRotation = pestlePivot.localRotation;
+            pestlePivotRestPosition = pestlePivot.localPosition;
+            if (pestleTip != null)
+                grindPivotLocalPosition = transform.InverseTransformPoint(pestleTip.position);
             if (pestleVisual != null)
             {
                 pestleVisualOffset = pestlePivot.InverseTransformPoint(pestleVisual.position);
                 pestleVisualRotation = Quaternion.Inverse(pestlePivot.rotation) * pestleVisual.rotation;
             }
-            SetPestleLift(LiftAngle);
         }
     }
 
@@ -390,65 +403,115 @@ public class MortarStation : MonoBehaviour, IInteractable
             return;
 
         if (IsReadyToCrush && pestlePivot != null && pestleTip != null)
-            UpdatePestle(mouse);
+            UpdatePestle(mouse, Time.unscaledDeltaTime);
         else
             UpdateIngredientDrag(mouse);
     }
 
-    private void UpdatePestle(Mouse mouse)
+    private void UpdatePestle(Mouse mouse, float deltaTime)
     {
-        Ray pointer = playerCamera.ScreenPointToRay(mouse.position.ReadValue());
-        Vector3 bowlCenter = transform.position + Vector3.up * BowlSurfaceHeight;
-        Plane bowlPlane = new(Vector3.up, bowlCenter);
-        bool overBowl = bowlPlane.Raycast(pointer, out float distance) &&
-            (pointer.GetPoint(distance) - bowlCenter).sqrMagnitude <= BowlRadius * BowlRadius;
-
-        if (mouse.leftButton.wasPressedThisFrame)
-            grippingPestle = overBowl;
-
-        if (!mouse.leftButton.isPressed)
-            grippingPestle = false;
-
-        if (!grippingPestle)
-            return;
-
-        UpdatePestleStroke(mouse.delta.ReadValue() * (SwingDegreesPerScreen / Mathf.Max(1, playerCamera.pixelHeight)),
-            Time.unscaledDeltaTime, overBowl);
+        UpdateGrinding(mouse.position.ReadValue(), deltaTime);
+        float targetSpin = Mathf.Abs(grindSpeed) >= minimumGrindSpeed
+            ? Mathf.Sign(grindSpeed) * pestleSpinSpeed
+            : 0f;
+        displayedGrindSpeed = Mathf.MoveTowards(displayedGrindSpeed, targetSpin, pestleSpinAcceleration * deltaTime);
+        displayedGrindAngle = Mathf.Repeat(displayedGrindAngle + displayedGrindSpeed * deltaTime, 360f);
+        AdvanceSmash(deltaTime);
     }
 
-    private void UpdatePestleStroke(Vector2 swing, float deltaTime, bool overBowl)
+    private void UpdateGrinding(Vector2 position, float deltaTime)
     {
-        if (Mathf.Abs(swing.y) <= Mathf.Abs(swing.x))
+        if (!playerCamera.pixelRect.Contains(position))
+        {
+            previousGrindPosition = null;
+            previousGrindDirection = Vector2.zero;
+            grindSpeed = 0f;
+            sustainedGrindTime = 0f;
             return;
+        }
 
-        float previousAngle = pestleAngle;
-        SetPestleLift(Mathf.Clamp(pestleAngle + swing.y, 0f, LiftAngle));
-        if (pestleAngle >= RearmAngle)
-            strokeArmed = true;
+        previousGrindPosition ??= position;
+        Vector2 movement = position - previousGrindPosition.Value;
+        float turn = 0f;
+        // Measure the curve of the stroke, regardless of where its centre is on screen.
+        if (movement.sqrMagnitude >= 4f)
+        {
+            Vector2 direction = movement.normalized;
+            if (previousGrindDirection != Vector2.zero)
+                turn = -Vector2.SignedAngle(previousGrindDirection, direction);
+            previousGrindPosition = position;
+            previousGrindDirection = direction;
+        }
+        if (Mathf.Abs(turn) >= 160f)
+            turn = 0f;
 
-        if (previousAngle <= 0f || pestleAngle > 0f)
+        // Smooth the signed speed so pointer jitter and back-and-forth motion cancel out.
+        grindSpeed = Mathf.Lerp(grindSpeed, turn / Mathf.Max(.001f, deltaTime),
+            1f - Mathf.Exp(-18f * deltaTime));
+        sustainedGrindTime = Mathf.Abs(grindSpeed) >= minimumGrindSpeed
+            ? sustainedGrindTime + deltaTime
+            : 0f;
+    }
+
+    private void AdvanceSmash(float deltaTime)
+    {
+        if (smashElapsed < 0f)
+        {
+            SetPestleLift(0f);
+            if (sustainedGrindTime >= grindTimePerSmash)
+            {
+                sustainedGrindTime = 0f;
+                smashElapsed = 0f;
+            }
             return;
+        }
 
-        bool counts = strokeArmed && overBowl &&
-            -swing.y >= impactThreshold * Mathf.Max(deltaTime, .001f) &&
-            Vector3.ProjectOnPlane(pestleTip.position - transform.position, Vector3.up).sqrMagnitude <= BowlRadius * BowlRadius;
-        strokeArmed = false;
-        if (counts)
-            RegisterImpact();
+        smashElapsed += deltaTime;
+        if (smashElapsed < SmashLiftTime + SmashStrikeTime)
+        {
+            float lift = smashElapsed < SmashLiftTime
+                ? Mathf.SmoothStep(0f, 1f, smashElapsed / SmashLiftTime)
+                : 1f - Mathf.SmoothStep(0f, 1f, (smashElapsed - SmashLiftTime) / SmashStrikeTime);
+            SetPestleLift(LiftAngle * lift);
+            return;
+        }
+
+        smashElapsed = -1f;
+        SetPestleLift(0f);
+        RegisterImpact();
     }
 
     private void SetPestleLift(float angle)
     {
-        pestleAngle = angle;
         if (pestlePivot == null)
             return;
 
+        pestlePivot.localPosition = pestlePivotRestPosition;
         pestlePivot.localRotation = pestleContactRotation * Quaternion.AngleAxis(angle, Vector3.right);
+        if (displayedGrindAngle != 0f)
+        {
+            // Rotate the whole smash pose around the stationary tip at its authored contact point.
+            Vector3 center = transform.TransformPoint(grindPivotLocalPosition);
+            Quaternion spin = Quaternion.AngleAxis(displayedGrindAngle, Vector3.up);
+            pestlePivot.SetPositionAndRotation(center + spin * (pestlePivot.position - center),
+                spin * pestlePivot.rotation);
+        }
         if (pestleVisual != null)
         {
             pestleVisual.SetPositionAndRotation(pestlePivot.TransformPoint(pestleVisualOffset),
                 pestlePivot.rotation * pestleVisualRotation);
         }
+    }
+
+    private void ResetGrinding()
+    {
+        grindSpeed = 0f;
+        sustainedGrindTime = 0f;
+        displayedGrindAngle = 0f;
+        displayedGrindSpeed = 0f;
+        previousGrindPosition = null;
+        previousGrindDirection = Vector2.zero;
+        smashElapsed = -1f;
     }
 
     private void RegisterImpact()
@@ -457,7 +520,8 @@ public class MortarStation : MonoBehaviour, IInteractable
             return;
 
         CrushHitCount++;
-        IsCrushComplete = CrushHitCount >= requiredHitCount;
+        int hitsNeeded = ShopProgress.Has(ShopProgress.Mortar) ? Mathf.Max(1, requiredHitCount - 2) : requiredHitCount;
+        IsCrushComplete = CrushHitCount >= hitsNeeded;
         foreach (Ingredient ingredient in ingredients)
             ingredient.Body.gameObject.SetActive(false);
 
@@ -506,7 +570,7 @@ public class MortarStation : MonoBehaviour, IInteractable
         foreach (Ingredient ingredient in ingredients)
             Destroy(ingredient.Body.gameObject);
         ingredients.Clear();
-        SetPestleLift(LiftAngle);
+        SetPestleLift(0f);
     }
 
     private void AnimateOutput()
@@ -977,7 +1041,7 @@ public class MortarStation : MonoBehaviour, IInteractable
         isActive = true;
         ActiveStation = this;
         enteredFrame = Time.frameCount;
-        strokeArmed = true;
+        ResetGrinding();
 
         if (playerController != null)
         {
@@ -1013,8 +1077,8 @@ public class MortarStation : MonoBehaviour, IInteractable
 
         lastExitFrame = Time.frameCount;
         draggedIngredient = null;
-        grippingPestle = false;
-        SetPestleLift(LiftAngle);
+        ResetGrinding();
+        SetPestleLift(0f);
         if (!IsCrushComplete)
             ResetCrushing();
 

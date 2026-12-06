@@ -20,9 +20,12 @@ public class AudioManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
-        SetSfxMixerVolume(SettingsManager.Current != null
-            ? SettingsManager.Current.sfxVolume
-            : 1f);
+    }
+
+    private void Start()
+    {
+        SetSfxMixerVolume(SettingsManager.Current?.sfxVolume ?? 1f);
+        SetAmbienceMixerVolume(SettingsManager.Current?.ambienceVolumeSlider ?? 1f);
     }
     
     public void SetAmbienceMixerVolume(float volume)

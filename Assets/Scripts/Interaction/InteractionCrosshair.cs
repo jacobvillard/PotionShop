@@ -24,6 +24,7 @@ public class InteractionCrosshair : MonoBehaviour
     [SerializeField] private Color interactableColour = Color.green;
 
     private bool suppressed;
+    private PlayerInteraction playerInteraction;
 
     public void SetSuppressed(bool value)
     {
@@ -35,11 +36,13 @@ public class InteractionCrosshair : MonoBehaviour
     {
         if (playerCamera == null)
             playerCamera = Camera.main;
+        if (playerCamera != null)
+            playerInteraction = playerCamera.GetComponent<PlayerInteraction>();
     }
 
     private void Update()
     {
-        if (suppressed)
+        if (suppressed || (playerInteraction != null && playerInteraction.IsReadingNote))
         {
             ApplyCrosshairVisibility();
             return;
@@ -79,7 +82,7 @@ public class InteractionCrosshair : MonoBehaviour
 
     private void ApplyCrosshairVisibility()
     {
-        bool visible = !suppressed;
+        bool visible = !suppressed && (playerInteraction == null || !playerInteraction.IsReadingNote);
         if (crosshairPrimaryImage != null && crosshairPrimaryImage.enabled != visible)
             crosshairPrimaryImage.enabled = visible;
 

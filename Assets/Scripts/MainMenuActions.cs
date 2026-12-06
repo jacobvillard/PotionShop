@@ -10,6 +10,7 @@ public sealed class MainMenuActions : MonoBehaviour
     [SerializeField] private string gameplaySceneName = "Scene";
     [SerializeField] private bool preloadGameplayScene = true;
     [SerializeField, Min(0.01f)] private float loadingFadeDuration = 0.2f;
+    [SerializeField] private SettingsMenu settingsMenu;
 
     private Button continueButton;
     private GameObject overwritePrompt;
@@ -22,6 +23,7 @@ public sealed class MainMenuActions : MonoBehaviour
         continueButton = FindButton("CONTINUE GAME");
         Button newGameButton = FindButton("NEW GAME");
         Button quitButton = FindButton("QUIT");
+        Button settingsButton = FindButton("SETTINGS");
 
         if (continueButton != null)
         {
@@ -30,6 +32,7 @@ public sealed class MainMenuActions : MonoBehaviour
         }
         if (newGameButton != null) newGameButton.onClick.AddListener(NewGame);
         if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
+        if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
         loadingScreen = CreateLoadingScreen();
     }
 
@@ -62,12 +65,29 @@ public sealed class MainMenuActions : MonoBehaviour
 
     public void QuitGame() => Application.Quit();
 
-    private bool HasSaveData() => PauseMenu.HasRigidbodySave() || PotiondexProgress.HasSavedProgress;
+    public void OpenSettings()
+    {
+        if (settingsMenu == null || loadingGameplay)
+            return;
+
+        settingsMenu.transform.SetAsLastSibling();
+        settingsMenu.gameObject.SetActive(true);
+        settingsMenu.OpenAudio();
+    }
+
+    public void CloseSettings()
+    {
+        if (settingsMenu != null)
+            settingsMenu.gameObject.SetActive(false);
+    }
+
+    private bool HasSaveData() => PauseMenu.HasRigidbodySave() || PotiondexProgress.HasSavedProgress || ShopProgress.HasSave;
 
     private void StartFreshGame()
     {
         PauseMenu.ClearRigidbodySave();
         PotiondexProgress.ClearAll();
+        ShopProgress.Clear();
         LoadGameplay();
     }
 
