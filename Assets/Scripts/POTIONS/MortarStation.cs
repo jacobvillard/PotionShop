@@ -223,7 +223,8 @@ public class MortarStation : MonoBehaviour, IInteractable
             return false;
         ingredients.RemoveAll(ingredient => ingredient.Body == null);
         Petal petal = body.GetComponentInChildren<Petal>();
-        bool isPetal = petal != null;
+        // Rare ingredients share the petal processing states but grind one at a time.
+        bool isPetal = petal != null && !petal.IsRare;
         string dustId;
         string dustName;
         if (isPetal)
@@ -520,7 +521,8 @@ public class MortarStation : MonoBehaviour, IInteractable
             return;
 
         CrushHitCount++;
-        int hitsNeeded = ShopProgress.Has(ShopProgress.Mortar) ? Mathf.Max(1, requiredHitCount - 2) : requiredHitCount;
+        int hitsNeeded = Mathf.Max(1, requiredHitCount -
+            (ShopProgress.Has(ShopProgress.Mortar) ? 2 : 0) - PlayerEffects.ExtraMortarHits);
         IsCrushComplete = CrushHitCount >= hitsNeeded;
         foreach (Ingredient ingredient in ingredients)
             ingredient.Body.gameObject.SetActive(false);
@@ -957,7 +959,7 @@ public class MortarStation : MonoBehaviour, IInteractable
     private static Color GetFragmentColor(Rigidbody body)
     {
         Petal petal = body.GetComponentInChildren<Petal>(true);
-        if (petal != null)
+        if (petal != null && !petal.IsRare)
         {
             return petal.Type switch
             {

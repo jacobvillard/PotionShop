@@ -199,7 +199,7 @@ public class SkillCheck : MonoBehaviour
             targetRotation
         ));
 
-        return difference <= successWindowDegrees;
+        return difference <= EnchantmentCatalog.Tune(EnchantmentCatalog.SteadyHand, successWindowDegrees, 1.33f) * PlayerEffects.Precision;
     }
 
     private void UpdatePointerColor()

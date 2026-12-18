@@ -166,8 +166,9 @@ public class IngredientDetector : MonoBehaviour
         textBuilder.Clear();
         textBuilder.AppendLine("INGREDIENT:");
         textBuilder.Append("• ");
-        textBuilder.Append(FormatPetalType(petal.Type));
-        textBuilder.AppendLine(" Petal");
+        textBuilder.AppendLine(petal.IsRare
+            ? RareIngredients.DisplayName(petal.RareSpecies)
+            : $"{FormatPetalType(petal.Type)} Petal");
         textBuilder.Append("• State: ");
         textBuilder.Append(petal.State);
         return textBuilder.ToString();

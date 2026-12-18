@@ -65,7 +65,8 @@ public class TripodCookBox : MonoBehaviour
     private IEnumerator BoilCauldron(Cauldron cauldron)
     {
         float elapsed = 0f;
-        while (elapsed < boilingTime && cauldron != null && cauldron.IsBoiling)
+        float duration = EnchantmentCatalog.Tune(EnchantmentCatalog.Tripod, boilingTime, .625f);
+        while (elapsed < duration && cauldron != null && cauldron.IsBoiling)
         {
             elapsed += Time.deltaTime;
             yield return null;

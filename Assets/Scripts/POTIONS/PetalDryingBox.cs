@@ -28,7 +28,7 @@ public class PetalDryingBox : MonoBehaviour
         if (!petalsInBox.TryGetValue(petal, out int colliderCount))
         {
             petalsInBox.Add(petal, 1);
-            petal.BeginDrying(this, dryingTime);
+            petal.BeginDrying(this, EnchantmentCatalog.Tune(EnchantmentCatalog.DryingBox, dryingTime, .6f));
             return;
         }
 

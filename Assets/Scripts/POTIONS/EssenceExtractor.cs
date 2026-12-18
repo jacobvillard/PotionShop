@@ -28,6 +28,7 @@ public class EssenceExtractor : MonoBehaviour
     [Tooltip("0.2 means the extraction effect runs at one fifth of its authored speed.")]
     [SerializeField, Range(0.05f, 1f)] private float extractionSpeed = 0.2f;
     [SerializeField, Min(0f)] private float amountConsumedPerExtraction = 0.5f;
+    private float ExtractionAmount => EnchantmentCatalog.Tune(EnchantmentCatalog.DeepJars, amountConsumedPerExtraction, .5f);
     [Header("Sound Effects")]
     [Tooltip("Played once when a correctly aligned extraction successfully adds an essence.")]
     [SerializeField] private AudioClip extractionSuccessSfx;
@@ -131,7 +132,7 @@ public class EssenceExtractor : MonoBehaviour
     {
         Cauldron cauldron = cauldronSlot != null ? cauldronSlot.LockedCauldron : null;
         if (cauldron == null || cauldron.IsBeingFilled || observedJar == null ||
-            observedJar.RemainingAmount + AmountComparisonEpsilon < amountConsumedPerExtraction ||
+            observedJar.RemainingAmount + AmountComparisonEpsilon < ExtractionAmount ||
             cauldron.GetAdditionalIngredientAmount(EssenceId(pendingLiquid)) > 0)
             return;
 
@@ -155,7 +156,7 @@ public class EssenceExtractor : MonoBehaviour
         while (elapsed < duration && jar != null)
         {
             float frameDuration = Mathf.Min(Time.deltaTime, duration - elapsed);
-            float amountThisFrame = amountConsumedPerExtraction * (frameDuration / duration);
+            float amountThisFrame = ExtractionAmount * (frameDuration / duration);
             jar.Consume(amountThisFrame);
             consumedAmount += amountThisFrame;
             elapsed += frameDuration;
@@ -164,8 +165,8 @@ public class EssenceExtractor : MonoBehaviour
 
         // Account for frame rounding so a successful extraction always uses
         // precisely the configured half-jar amount.
-        if (jar != null && consumedAmount < amountConsumedPerExtraction)
-            jar.Consume(amountConsumedPerExtraction - consumedAmount);
+        if (jar != null && consumedAmount < ExtractionAmount)
+            jar.Consume(ExtractionAmount - consumedAmount);
 
         StopParticles();
 
@@ -180,7 +181,7 @@ public class EssenceExtractor : MonoBehaviour
 
         lastExtractedCauldron = cauldron;
         hasPendingEssence = jar != null &&
-            jar.RemainingAmount + AmountComparisonEpsilon >= amountConsumedPerExtraction;
+            jar.RemainingAmount + AmountComparisonEpsilon >= ExtractionAmount;
         isArmed = false;
         extracting = false;
         needle?.ClearTarget();

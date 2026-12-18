@@ -93,10 +93,11 @@ public class PlantPetal : MonoBehaviour, IInteractable
         }
 
         float elapsed = 0f;
-        while (elapsed < regrowDuration)
+        float duration = EnchantmentCatalog.Tune(EnchantmentCatalog.Garden, regrowDuration, 2f / 3f);
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            plantVisual.localScale = Vector3.Lerp(Vector3.zero, fullyGrownScale, elapsed / regrowDuration);
+            plantVisual.localScale = Vector3.Lerp(Vector3.zero, fullyGrownScale, elapsed / duration);
             yield return null;
         }
 

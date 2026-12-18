@@ -178,7 +178,7 @@ public class EssenceNeedleController : MonoBehaviour, IInteractable
             ? GetAngle(fullRotationNeedle, fullNeedleRotationAxis, fullNeedleRotationSpace)
             : 0f;
         float difference = Mathf.Abs(Mathf.DeltaAngle(current, targetAngle));
-        IsAligned = hasTarget && isCalibrating && difference <= successTolerance;
+        IsAligned = hasTarget && isCalibrating && difference <= EnchantmentCatalog.Tune(EnchantmentCatalog.Needle, successTolerance, 3f) * PlayerEffects.Precision;
 
         // Once the player reaches the green window, release the handle. Keep
         // IsAligned true so the extractor can begin without the player having

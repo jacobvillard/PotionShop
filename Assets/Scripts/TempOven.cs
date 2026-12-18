@@ -306,7 +306,7 @@ public class TempOven : MonoBehaviour, IInteractable
 
         float timeDelta = success
             ? -Mathf.Min(timeReductionPerInteraction, remainingCookTime)
-            : failedSkillCheckTimeIncrease;
+            : EnchantmentCatalog.Tune(EnchantmentCatalog.SteadyHand, failedSkillCheckTimeIncrease, .5f);
 
         remainingCookTime = Mathf.Max(0f, remainingCookTime + timeDelta);
         spinBoostEndTime = Time.time + interactionSpinBoostDuration;

@@ -24,7 +24,40 @@
 
 Press **J** to open the Journal. Its Story tab records Alderwick's will the first time you read it and lets you reread it. Its Equipment tab explains the sink, drying box, mortar, oven, essence extractor, liquid dispenser and brewing equipment.
 
-Press **L** to open Enchantments. The starter enchantments are free and permanent within a save. The mortar needs two fewer smashes per batch, with a minimum of one. The oven takes 25% less time at normal heat. The Journal and enchantments are saved alongside Potiondex progress and reset when starting a new game. Press the same shortcut, Escape or Close to return to the shop.
+The Customers tab keeps each customer's story so far, who is waiting at the counter and which formula their next visit needs.
+
+Press **L** to open Enchantments. They are free and permanent within a save. The mortar and oven enchantments are open from the start. The others open through renown, which rises by one for every customer served and is never spent, or through brewing. Four of them are wards that open a Potiondex section: Transformation at 6 renown, Perception at 7, Elemental & Arcane at 9 and Mischief & Utility at 11. A recipe that was already brewed stays available without its ward. The list, costs and text live in [EnchantmentCatalog](../Assets/Scripts/EnchantmentCatalog.cs). Stations read their bonus through `EnchantmentCatalog.Tune`. The Journal and enchantments are saved alongside Potiondex progress and reset when starting a new game. Press the same shortcut, Escape or Close to return to the shop.
+
+### Customers
+
+Once the will has been read, customers come in through the front door one at a time and wait at the counter for as long as it takes. Press Interact to hear the request again. Hold a potion and press Interact or Use on the customer to offer it. The wrong potion stays in your hand. The right one earns one renown and a gift of rare ingredients.
+
+Ser Aldrice, Wynne Ashgrove and Pip Fennick have four story visits each. A visit waits until its formula is open and every ingredient can be had. When no story visit is ready, a regular asks for something you have already brewed. Dialogue, requests and gifts are in [CustomerStories.json](../Assets/Resources/CustomerStories.json). Pacing, the walking path and the door are on `Shop Systems/Customers` in `Scene`, owned by [CustomerDirector](../Assets/Scripts/Customers/CustomerDirector.cs).
+
+The customer models are placeholders made from primitives. To swap one, replace the children of the prefab in `Assets/Prefab/Customers` and name the moving parts Body, Head, ArmL, ArmR, LegL and LegR.
+
+### Rare ingredient rack
+
+The rack on the counter shows each rare ingredient a customer has given you. Press Interact to take one. Every known ingredient grows back slowly, up to four, so a wasted one never blocks a recipe. They dry, cook and grind at the same stations as petals, one per mortar batch. [IngredientRack](../Assets/Scripts/Customers/IngredientRack.cs) owns the stock display. The species is the `rareSpecies` field on [Petal](../Assets/Scripts/POTIONS/Petal.cs).
+
+### Potions
+
+Each recipe has its own prefab, colours, particles and liquid shader, described by one row in [PotionCatalog](../Assets/Scripts/POTIONS/PotionCatalog.cs). A loose Jump potion hops, Speed runs about on legs and Levitation hovers, through [PotionMotion](../Assets/Scripts/POTIONS/PotionMotion.cs). They keep still on a shelf.
+
+Hold a potion and press Use to drink it. [PlayerEffects](../Assets/Scripts/PlayerEffects.cs) applies the effect and the time left is shown at the top left. Potions without an effect stay in your hand.
+
+| Potion | Effect |
+| --- | --- |
+| Health, Antidote | Cures Poison and Confusion |
+| Speed, Poison | Faster, slower |
+| Jump, Feather Fall, Levitation | Space to jump, to drift, or held to rise |
+| Dash | Left Shift to dash |
+| Teleport | Blinks to open floor ahead. Kept if there is none |
+| Phase Walk | Walk through walls. Returns you indoors when it ends |
+| Miniaturisation, Gigantism | Smaller, larger |
+| Strength, Clarity | Two fewer mortar smashes, double timing tolerance |
+| Luck, Sleep | Doubles the next gift, brings the next customer and grows the rack |
+| Invisibility, Night Vision, Glow, Confusion | Changes to view, light and controls |
 
 ### Uncle's note
 
@@ -50,8 +83,8 @@ In Edit Mode, the `Ingredient Staging Pad` child of `Mortar Station (Placeholder
 
 1. Fill a cauldron and add the required solids. Petal type and state produce an ingredient ID. Essences such as `essence_honey` are counted ingredients.
 2. Boil on the tripod when the recipe requires it. The tripod finishes the boil after its configured duration and cancels an active boil when the cauldron leaves. `BeginBoiling` requires a positive amount of base liquid.
-3. Use the staff on the cauldron. `PotionRecipeBook` matches the boiled flag, liquid amounts and ingredient counts. The first exact match with an output prefab wins. On a match the cauldron spawns the potion, marks the recipe brewed and destroys itself. A miss leaves the cauldron in place.
-4. Open the Potiondex with K. When the shop loads, [PauseMenu](../Assets/Scripts/PauseMenu.cs) starts [PotiondexController](../Assets/Scripts/POTIONS/PotiondexController.cs) in the shop scene, where it builds the map from `RootCodex/DraggableArea`. [PotiondexSettings](../Assets/Scripts/POTIONS/PotiondexSettings.cs) supplies Inspector layout and test controls. `BuildData` binds node IDs and prerequisite node IDs to recipe names. Health starts available, brewing Health makes Speed available, and brewing Speed opens the first Transformation formula.
+3. Use the staff on the cauldron. `PotionRecipeBook` matches the boiled flag, liquid amounts and ingredient counts. The first exact match with an output prefab wins. On a match the cauldron spawns the potion, marks the recipe brewed and destroys itself. [CauldronSupply](../Assets/Scripts/POTIONS/CauldronSupply.cs) later puts an empty cauldron back where that one started. A miss leaves the cauldron in place.
+4. Open the Potiondex with K. When the shop loads, [PauseMenu](../Assets/Scripts/PauseMenu.cs) starts [PotiondexController](../Assets/Scripts/POTIONS/PotiondexController.cs) in the shop scene, where it builds the map from `RootCodex/DraggableArea`. [PotiondexSettings](../Assets/Scripts/POTIONS/PotiondexSettings.cs) supplies Inspector layout and test controls. [PotiondexGraph](../Assets/Scripts/POTIONS/PotiondexGraph.cs) binds node IDs and prerequisite node IDs to recipe names. Health starts available, brewing Health makes Speed available, and brewing Speed opens the first Transformation formula.
 
 ### Potion display
 
@@ -67,13 +100,14 @@ For the first demo, Speed uses one part water, one part liquid milk, one milk es
 
 | Data | Where it lives |
 | --- | --- |
-| Formula and output prefab | [PotionRecipeBook.asset](../Assets/Resources/PotionRecipeBook.asset), loaded through Resources by default. Health uses its own prefab. Other entries currently share an output prefab. |
-| Formula availability | `PotiondexController.BuildData` defines 42 nodes across Restoration, Movement, Transformation, Perception, Elemental & Arcane, and Mischief & Utility. Formula visibility and cauldron matching are independent. |
+| Formula and output prefab | [PotionRecipeBook.asset](../Assets/Resources/PotionRecipeBook.asset), loaded through Resources by default. Every recipe has its own prefab, in `Assets/Prefab/Potions` apart from Health. |
+| Formula availability | `PotiondexGraph` defines 42 nodes across Restoration, Movement, Transformation, Perception, Elemental & Arcane, and Mischief & Utility. Wards in `EnchantmentCatalog` can lock a section. Formula visibility and cauldron matching are independent. |
+| Renown, enchantments, story steps and rare stock | [ShopProgress](../Assets/Scripts/ShopProgress.cs) uses PlayerPrefs keys that start with `Shop.`. A new game clears them. |
 | Brewed recipes and shown reveals | [PotiondexProgress](../Assets/Scripts/POTIONS/PotiondexProgress.cs) uses PlayerPrefs keys `Potiondex.Brewed` and `Potiondex.Revealed`, keyed by recipe name. |
 | Local settings and Rigidbody transforms | `settings.json` and `rigidbodies.save` under `Application.persistentDataPath`, managed by SettingsManager and PauseMenu respectively. Treat these as separate from Potiondex progress. |
 
 ## Design direction and implementation gaps
 
-The intended loop is a cosy shop built around collecting and brewing, with shelf stocking and Potiondex completion as goals. Customers and narrative are planned supporting systems. Liquid Destiny and its endings and the ghost board game are design direction.
+The intended loop is a cosy shop built around collecting and brewing, with shelf stocking and Potiondex completion as goals. Liquid Destiny and its endings and the ghost board game are design direction.
 
-A formula in the asset establishes its matching data. To establish that it is playable, trace every ingredient to a shop source and test the finished brew. For example, Regeneration references `ingredient:silverleaf:dust`, and the current brewing pipeline has petal and essence producers. Phase Walk requires boiling with zero base liquid in its formula, while the current cauldron requires base liquid to start boiling. Treat these as integration gaps when expanding recipes.
+A formula in the asset establishes its matching data. To establish that it is playable, trace every ingredient to a shop source and test the finished brew. [ShopContentTests](../Assets/Tests/Editor/ShopContentTests.cs) plays the progression as data and fails if a story gets stuck or a recipe can never be brewed. Potions without an effect, such as Summoning and Fire Breath, can be sold to regulars but not drunk yet.

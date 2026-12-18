@@ -34,6 +34,8 @@ public class Petal : MonoBehaviour, ICauldronIngredient
     [Header("Identity")]
     [SerializeField] private PetalType petalType = PetalType.WhiteDaisy;
     [SerializeField] private PetalState state = PetalState.Fresh;
+    [Tooltip("Set for a rare ingredient, such as silverleaf. It then dries, cooks and grinds under its own recipe ID.")]
+    [SerializeField] private string rareSpecies;
 
     [SerializeField, Min(0f)] private float dryingProgress;
 
@@ -77,9 +79,14 @@ public class Petal : MonoBehaviour, ICauldronIngredient
 
     public PetalType Type => petalType;
     public PetalState State => state;
-    public string CauldronIngredientId => GetCauldronIngredientId(petalType, state);
-    public string CauldronIngredientDisplayName =>
-        $"{GetPetalTypeName(petalType)} {state} Petal";
+    public bool IsRare => !string.IsNullOrEmpty(rareSpecies);
+    public string RareSpecies => rareSpecies;
+    public string CauldronIngredientId => IsRare
+        ? $"ingredient:{rareSpecies}:{state.ToString().ToLowerInvariant()}"
+        : GetCauldronIngredientId(petalType, state);
+    public string CauldronIngredientDisplayName => IsRare
+        ? $"{state} {RareIngredients.DisplayName(rareSpecies)}"
+        : $"{GetPetalTypeName(petalType)} {state} Petal";
 
     public static string GetCauldronIngredientId(PetalType type, PetalState state)
     {

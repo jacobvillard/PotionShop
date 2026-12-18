@@ -120,8 +120,13 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
     private EssenceCauldronSlot lockedEssenceSlot;
     private bool wasKinematicBeforeFilling;
 
+    private Vector3 shelfPosition;
+    private Quaternion shelfRotation;
+
     private void Awake()
     {
+        shelfPosition = transform.position;
+        shelfRotation = transform.rotation;
         if (rb == null)
             rb = GetComponent<Rigidbody>();
 
@@ -741,6 +746,7 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
         GameObject bottled = Instantiate(recipe.potionPrefab, transform.position, transform.rotation, currentParent);
         bottled.AddComponent<ShelfPotion>().Initialize(recipe.potionName, recipe.potionPrefab.transform.rotation);
         PotiondexProgress.MarkBrewed(recipe.potionName);
+        CauldronSupply.Instance?.ReturnLater(shelfPosition, shelfRotation, transform.lossyScale, originalParent);
         Destroy(gameObject);
     }
 }

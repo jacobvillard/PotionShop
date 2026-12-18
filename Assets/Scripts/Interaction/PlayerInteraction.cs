@@ -60,6 +60,10 @@ public class PlayerInteraction : MonoBehaviour
     public bool IsHoldingObject => heldRigidbody != null;
     internal ShelfPotion HeldShelfPotion => heldRigidbody != null ? heldRigidbody.GetComponent<ShelfPotion>() : null;
     public bool IsReadingNote => heldNote != null;
+    public bool IsHolding(Rigidbody body) => body != null && heldRigidbody == body;
+    public PotionBottle HeldPotion => heldRigidbody != null ? heldRigidbody.GetComponent<PotionBottle>() : null;
+    /// <summary>The customer in reach under the crosshair, or null.</summary>
+    public Customer AimedCustomer { get; private set; }
     public Camera PlayerCamera => playerCamera;
 
     public void SetInteractionsBlocked(bool blocked) => interactionsBlocked = blocked;
@@ -99,8 +103,16 @@ public class PlayerInteraction : MonoBehaviour
         if (Time.timeScale == 0f)
             return;
 
+        AimedCustomer = FindAimedCustomer();
         if (!interactionsBlocked && !MortarStation.BlocksPause && Keyboard.current != null)
         {
+            if (AimedCustomer != null && HeldPotion != null &&
+                (SettingsManager.InteractPressed() || SettingsManager.UsePressed()))
+            {
+                AimedCustomer.Offer(HeldPotion, this);
+                return;
+            }
+
             if (SettingsManager.InteractPressed())
             {
                 if (heldNote != null)
@@ -155,6 +167,31 @@ public class PlayerInteraction : MonoBehaviour
         {
             MoveHeldObject();
         }
+    }
+
+    /// <summary>Lets go of the held object and removes it, for a potion that was drunk or handed over.</summary>
+    public void ConsumeHeld(GameObject target)
+    {
+        if (heldRigidbody != null && heldRigidbody.gameObject == target)
+            ReleaseHeldObject();
+        Destroy(target);
+    }
+
+    private Customer FindAimedCustomer()
+    {
+        Ray aim = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        float nearest = float.MaxValue;
+        Customer customer = null;
+        foreach (RaycastHit hit in Physics.RaycastAll(aim, interactDistance, interactionMask, QueryTriggerInteraction.Ignore))
+        {
+            // The bottle in the player's hand usually sits in front of the customer.
+            if (hit.distance >= nearest || hit.rigidbody != null && hit.rigidbody == heldRigidbody ||
+                hit.collider.transform.IsChildOf(transform.root))
+                continue;
+            nearest = hit.distance;
+            customer = hit.collider.GetComponentInParent<Customer>();
+        }
+        return customer;
     }
 
     private void TryInteract()

@@ -13,9 +13,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float jumpHeight = 1.5f;
 
     /// <summary>
-    /// Preserved as serialized configuration for the planned jump mechanic.
-    /// Exposing it read-only keeps existing prefab data compatible without
-    /// changing the current no-jump movement behaviour.
+    /// Height of a jump under the Jump potion. There is no jump without one.
     /// </summary>
     public float JumpHeight => jumpHeight;
     public Transform CameraTransform => cameraTransform;
@@ -32,7 +30,13 @@ public class PlayerController : MonoBehaviour
     private float cameraPitch;
     private Vector2 smoothedMouseDelta;
     private Vector2 mouseSmoothVelocity;
-    
+    private PlayerEffects effects;
+    private Vector3 dashVelocity;
+    private float nextDash;
+
+    private const float DashSeconds = .16f;
+    private const float DashCooldown = .8f;
+    private const float RiseSpeed = 1.4f;
 
 
     private void Awake()
@@ -46,6 +50,7 @@ public class PlayerController : MonoBehaviour
 
         Instance = this;
         controller = GetComponent<CharacterController>();
+        effects = GetComponent<PlayerEffects>();
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -54,6 +59,7 @@ public class PlayerController : MonoBehaviour
     private void OnDisable()
     {
         velocity = Vector3.zero;
+        dashVelocity = Vector3.zero;
         smoothedMouseDelta = Vector2.zero;
         mouseSmoothVelocity = Vector2.zero;
     }
@@ -91,17 +97,63 @@ public class PlayerController : MonoBehaviour
             transform.forward * input.y;
 
         move = Vector3.ClampMagnitude(move, 1f);
+        if (effects != null)
+            move *= effects.SpeedMultiplier * effects.InputSign;
 
-        controller.Move(move * moveSpeed * Time.deltaTime);
+        if (effects != null && effects.CanPhase)
+        {
+            // Walls are ignored, so the floor is too. Hold the height instead of falling.
+            velocity = Vector3.zero;
+            transform.position += move * moveSpeed * Time.deltaTime;
+            return;
+        }
 
-        if (controller.isGrounded && velocity.y < 0f)
+        // The sideways move below resets isGrounded, so keep what the last downward move found.
+        bool grounded = controller.isGrounded;
+        controller.Move((move * moveSpeed + Dash(move)) * Time.deltaTime);
+
+        if (grounded && velocity.y < 0f)
         {
             velocity.y = -2f;
         }
 
-        velocity.y += gravity * Time.deltaTime;
+        ApplyVerticalEffects(grounded);
 
-        controller.Move(velocity * Time.deltaTime);
+        if ((controller.Move(velocity * Time.deltaTime) & CollisionFlags.Above) != 0 && velocity.y > 0f)
+            velocity.y = 0f;
+    }
+
+    private void ApplyVerticalEffects(bool grounded)
+    {
+        bool space = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+        if (effects != null && effects.CanRise)
+        {
+            float target = space ? RiseSpeed : -.35f;
+            if (space && grounded) velocity.y = 0f;
+            velocity.y = Mathf.MoveTowards(velocity.y, target, 6f * Time.deltaTime);
+            return;
+        }
+
+        if (effects != null && effects.JumpHeight > 0f && grounded &&
+            Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            velocity.y = Mathf.Sqrt(2f * -gravity * effects.JumpHeight);
+
+        float pull = effects != null && velocity.y < 0f && !grounded ? effects.FallGravity : 1f;
+        velocity.y += gravity * pull * Time.deltaTime;
+    }
+
+    private Vector3 Dash(Vector3 move)
+    {
+        if (effects != null && effects.CanDash && Time.time >= nextDash &&
+            Keyboard.current != null && Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            nextDash = Time.time + DashCooldown;
+            Vector3 direction = move.sqrMagnitude > .01f ? move.normalized : transform.forward;
+            dashVelocity = direction * (effects.DashDistance / DashSeconds);
+        }
+
+        if (Time.time > nextDash - DashCooldown + DashSeconds) dashVelocity = Vector3.zero;
+        return dashVelocity;
     }
 
     private void HandleMouseLook()
@@ -136,6 +188,6 @@ public class PlayerController : MonoBehaviour
         );
 
         cameraTransform.localRotation =
-            Quaternion.Euler(cameraPitch, 0f, 0f);
+            Quaternion.Euler(cameraPitch, 0f, effects != null ? effects.CameraRoll : 0f);
     }
 }

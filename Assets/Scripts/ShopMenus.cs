@@ -7,7 +7,7 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(100)]
 internal sealed class ShopMenus : MonoBehaviour
 {
-    private enum Page { Closed, Story, Equipment, Enchantments }
+    private enum Page { Closed, Story, Customers, Equipment, Enchantments }
 
     private static readonly Color Ink = new Color(.92f, .88f, 1f);
     private static readonly Color NodeFill = new Color(.12f, .09f, .17f);
@@ -89,7 +89,7 @@ internal sealed class ShopMenus : MonoBehaviour
             return;
 
         if (keyboard.jKey.wasPressedThisFrame)
-            Show(page == Page.Story || page == Page.Equipment ? Page.Closed : Page.Story);
+            Show(page == Page.Story || page == Page.Customers || page == Page.Equipment ? Page.Closed : Page.Story);
         else if (keyboard.lKey.wasPressedThisFrame)
             Show(page == Page.Enchantments ? Page.Closed : Page.Enchantments);
     }
@@ -108,19 +108,22 @@ internal sealed class ShopMenus : MonoBehaviour
             Destroy(child.gameObject);
         }
 
-        title.text = page == Page.Enchantments ? "Enchantments" : "Journal";
+        title.text = page == Page.Enchantments ? $"Enchantments   <size=60%>Renown {ShopProgress.Renown}</size>" : "Journal";
         switch (page)
         {
             case Page.Story:
+            case Page.Customers:
             case Page.Equipment:
                 AddButton(content, "Story", new Rect(0, 0, 145, 42), () => Show(Page.Story)).interactable = page != Page.Story;
-                AddButton(content, "Equipment", new Rect(155, 0, 145, 42), () => Show(Page.Equipment)).interactable = page != Page.Equipment;
+                AddButton(content, "Customers", new Rect(155, 0, 145, 42), () => Show(Page.Customers)).interactable = page != Page.Customers;
+                AddButton(content, "Equipment", new Rect(310, 0, 145, 42), () => Show(Page.Equipment)).interactable = page != Page.Equipment;
                 if (page == Page.Story) BuildStory();
+                else if (page == Page.Customers) BuildCustomers();
                 else BuildEquipment();
                 break;
             case Page.Enchantments:
-                BuildEnchantment("Mortar", "Complete each batch with two fewer smashes.", ShopProgress.Mortar, 0);
-                BuildEnchantment("Oven", "Cook batches in 25% less time at normal heat.", ShopProgress.Oven, -125);
+                for (int index = 0; index < EnchantmentCatalog.All.Count; index++)
+                    BuildEnchantment(EnchantmentCatalog.All[index], index);
                 break;
         }
     }
@@ -151,20 +154,58 @@ internal sealed class ShopMenus : MonoBehaviour
         }
     }
 
-    private void BuildEnchantment(string station, string description, string key, float y)
+    private void BuildCustomers()
     {
-        RectTransform card = MakeImage(content, station, NodeFill);
-        ApplyRoundedShape(card.GetComponent<Image>());
-        Place(card, new Rect(0, y, 790, 105));
-        Label(card, station, new Rect(20, -12, 480, 35), 29).color = RuneAccent;
-        Label(card, description, new Rect(20, -52, 550, 44), 22);
-        bool applied = ShopProgress.Has(key);
-        Button button = AddButton(card, applied ? "Applied" : "Enchant", new Rect(600, -27, 166, 48), () =>
+        CustomerRequest waiting = CustomerDirector.Instance != null ? CustomerDirector.Instance.KnownRequest : null;
+        var text = new System.Text.StringBuilder();
+        if (waiting != null)
+            text.Append("<color=#FFE0A0>").Append(waiting.Name).Append(" is at the counter, waiting for ").Append(waiting.Potion).AppendLine(".</color>\n");
+
+        foreach (CustomerStory story in CustomerStories.Load().customers)
         {
-            ShopProgress.Record(key);
+            int step = ShopProgress.StoryStep(story.id);
+            if (step == 0) continue;
+            text.Append("<color=#C79CFF><size=115%>").Append(story.name).Append("</size></color>  <i>").Append(story.bio).AppendLine("</i>");
+            for (int visit = 0; visit < Mathf.Min(step, story.visits.Length); visit++)
+                text.Append("  ").AppendLine(story.visits[visit].journal);
+            if (step < story.visits.Length && !CustomerDirector.CanBrew(story.visits[step].potion))
+                text.Append("  <color=#A89BBB>Back once the ").Append(story.visits[step].potion).AppendLine(" formula is open in the Potiondex.</color>");
+            text.AppendLine();
+        }
+
+        TMP_Text body = Label(content, text.Length > 0 ? text.ToString() : "Nobody has called in yet. Customers come once you have read the will.",
+            new Rect(8, -62, 770, 438), 21);
+        body.enableAutoSizing = true;
+        body.fontSizeMin = 13;
+        body.fontSizeMax = 21;
+    }
+
+    private void BuildEnchantment(Enchantment enchantment, int index)
+    {
+        RectTransform card = MakeImage(content, enchantment.Name, NodeFill);
+        ApplyRoundedShape(card.GetComponent<Image>());
+        Place(card, new Rect(index % 2 * 400, index / 2 * -72, 390, 66));
+        bool ready = enchantment.IsApplied || enchantment.CanApply;
+        TMP_Text name = Label(card, enchantment.Name, new Rect(14, -7, 250, 25), 20);
+        name.color = enchantment.Section != null ? new Color(1f, .82f, .5f) : RuneAccent;
+        TMP_Text description = Label(card, enchantment.Description, new Rect(14, -32, 252, 30), 15);
+        description.enableAutoSizing = true;
+        description.fontSizeMin = 11;
+        description.fontSizeMax = 15;
+        if (!ready) name.alpha = description.alpha = .55f;
+
+        string caption = enchantment.IsApplied ? "Applied" : enchantment.CanApply ? "Enchant" : enchantment.Requirement;
+        Button button = AddButton(card, caption, new Rect(272, -15, 106, 36), () =>
+        {
+            ShopProgress.Record(enchantment.Key);
+            if (enchantment.Section != null) ShopHud.Toast($"{enchantment.Section} is open in the Potiondex (K).");
             Show(Page.Enchantments);
         });
-        button.interactable = !applied;
+        button.interactable = enchantment.CanApply;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 10;
+        label.fontSizeMax = 18;
     }
 
     private Button AddButton(RectTransform parent, string name, Rect rect, UnityEngine.Events.UnityAction action)

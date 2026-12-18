@@ -157,7 +157,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f5e7853b51dfd51448e589a590eac18a, type: 2}
+  - {fileID: 2100000, guid: 45bd31ea380bb354d8891e4164bd78a4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -215,6 +215,7 @@ GameObject:
   - component: {fileID: 3590542103401392215}
   - component: {fileID: 4052195060187757751}
   - component: {fileID: 886573472570065927}
+  - component: {fileID: 6422734385911207152}
   m_Layer: 3
   m_Name: HealthPotion
   m_TagString: Untagged
@@ -378,6 +379,19 @@ MonoBehaviour:
   volume: 0.1
   minDistance: 0.2
   maxDistance: 3
+--- !u!114 &6422734385911207152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5709112046209051696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbda8bc829f8ac64489e2e1b7ebb2043, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PotionBottle
+  recipeName: Health
 --- !u!1001 &7115076310890017900
 PrefabInstance:
   m_ObjectHideFlags: 0

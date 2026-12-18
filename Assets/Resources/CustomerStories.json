@@ -1,0 +1,141 @@
+{
+  "customers": [
+    {
+      "id": "aldrice",
+      "name": "Ser Aldrice",
+      "bio": "A knight with a polished sword he has never drawn.",
+      "visits": [
+        {
+          "potion": "Health", "gift": "silverleaf", "amount": 2,
+          "greeting": "Good day! Ser Aldrice, knight of the realm. Don't mind the rattling, the armour does that.",
+          "request": "It's my hand. It won't stop shaking. A thorn, I expect. Enormous thorn. Might you have a Health potion?",
+          "wrong": "Ah. I don't believe this one is for thorns. I'd ask the thorn, but, well. There may not be a thorn.",
+          "thanks": "Oh, that's warm all the way down. Please, take the silverleaf I've been pressing in my field manual. I never got past chapter one.",
+          "journal": "A knight came in with a shaking hand and blamed a thorn. I looked. There was no thorn."
+        },
+        {
+          "potion": "Regeneration", "gift": "emberroot", "amount": 4,
+          "greeting": "Shopkeeper! I have met the enemy. I have also met a ditch, several brambles and the underside of a cart.",
+          "request": "It was a goblin. A huge one. White. Feathered. All right, it was a goose. Could I trouble you for Regeneration?",
+          "wrong": "Very handsome bottle, but I'm fairly sure it won't regrow an eyebrow.",
+          "thanks": "You didn't laugh. Everyone laughed. This emberroot is from my mother's garden, she says it keeps the cold out of a person.",
+          "journal": "The goblin was a goose. Aldrice told me the truth without being asked, which I think took more nerve than the goose did."
+        },
+        {
+          "potion": "Strength", "gift": "nightshade", "amount": 3,
+          "greeting": "I've been practising! There's a scarecrow in the east field called Gerald. Yesterday I won.",
+          "request": "A farmer's hurt her leg and her cart's stuck two miles out. I said I'd pull it home. I said it out loud. I need Strength.",
+          "wrong": "Not that one, I think. The cart is very heavy and I have already promised.",
+          "thanks": "I'm still frightened, you know. I just seem to be going anyway. Here, I pulled this nightshade out of a hedge that looked suspicious.",
+          "journal": "Aldrice beat a scarecrow and volunteered to haul a cart two miles. He is still frightened. He went anyway."
+        },
+        {
+          "potion": "Dash", "gift": "frostroot", "amount": 3,
+          "greeting": "No time for the armour joke. There are wolves on the north road and a family stuck in the mill.",
+          "request": "My hand's shaking again. I don't mind it now. I need a Dash potion, because for once I want to get there first.",
+          "wrong": "Not this one, friend. I have to be quick. Toward them, this time.",
+          "thanks": "If anyone asks, tell them it was a thorn. Take this frostroot, it's from the high pass. They want me to keep the watch up there.",
+          "journal": "He ran toward the wolves. Everyone in the mill is safe, and Ser Aldrice keeps the watch on the high pass now. His hand still shakes."
+        }
+      ]
+    },
+    {
+      "id": "wynne",
+      "name": "Wynne Ashgrove",
+      "bio": "A herbalist's apprentice who apologises to doors.",
+      "visits": [
+        {
+          "potion": "Speed", "gift": "swiftmint", "amount": 3,
+          "greeting": "Sorry! Is it all right if I come in? I'm already in. Sorry.",
+          "request": "I overslept, and my master's stall opens in ten minutes, and it's eleven minutes away. Is there a Speed potion?",
+          "wrong": "Oh, I'm sorry, I don't think this is the one. It's probably my fault. I mumble.",
+          "thanks": "It has little legs! Thank you. Take my swiftmint, it's a bit squashed. I fell asleep on it.",
+          "journal": "Wynne apologised to me, the doormat and the door. She left at a remarkable pace."
+        },
+        {
+          "potion": "Jump", "gift": "cloudmoss", "amount": 3,
+          "greeting": "Hello! Sorry. I only said sorry once that time, did you notice?",
+          "request": "I'm minding the rooftop garden, and the top beds are meant for someone taller. Could I have a Jump potion?",
+          "wrong": "That's lovely, but I'd still be short. Sorry. No, not sorry. It just isn't a Jump potion.",
+          "thanks": "I can feel it wriggling! Here's cloudmoss from the lower beds. The top ones are much better, and I'm about to find out.",
+          "journal": "Wynne held on to the bottle with both hands so it couldn't hop away. An hour later she waved at me from the roof."
+        },
+        {
+          "potion": "Levitation", "gift": "glowcap-mushroom", "amount": 3,
+          "greeting": "My master's kite is on top of the bell tower. Everyone looked at the floor, so I said I'd go.",
+          "request": "I've worked it out. Jumping gets me halfway and Levitation gets me the rest. I'm quite sure about that.",
+          "wrong": "Not this one. It's Levitation I need, I checked my sums twice.",
+          "thanks": "There are glowcaps growing in the tower stairwell, where nobody looks. I saved you the best three.",
+          "journal": "She said she was quite sure, and she was. The kite is down. Her master asked her how she had done it."
+        },
+        {
+          "potion": "Mana Restoration", "gift": "sunpetal", "amount": 3,
+          "greeting": "I've rented the little shop by the well. It has my name on it. Well, it will tonight.",
+          "request": "I'm casting the sign myself, and nobody's checking my work. Mana Restoration, please. Your uncle once told me I'd ask for one.",
+          "wrong": "That isn't the one Alderwick described. He said I'd know it when I saw it.",
+          "thanks": "These are sunpetals. They're the first thing I ever grew by magic, and I'm not a bit sorry about it.",
+          "journal": "There's a new sign glowing by the well. Uncle knew she'd get there. I wish he'd seen the colour of it."
+        }
+      ]
+    },
+    {
+      "id": "pip",
+      "name": "Pip Fennick",
+      "bio": "A lamplighter with nine hundred lamps and an opinion on each.",
+      "visits": [
+        {
+          "potion": "Antidote", "gift": "moonflower", "amount": 4,
+          "greeting": "So you're the one with the keys now. You've got Alderwick's chin. Bad luck.",
+          "request": "Fifty years of lamp soot, and it's finally arguing back. I'll take an Antidote before I cough out a wick.",
+          "wrong": "I'm old, not adventurous. That's not an Antidote.",
+          "thanks": "Better. Moonflowers for you, they only open beside a lit lamp. Your uncle never believed me until I showed him.",
+          "journal": "The lamplighter knew Uncle Alderwick. They say I have his chin and that it isn't a compliment."
+        },
+        {
+          "potion": "Rejuvenation", "gift": "mirror-orchid", "amount": 4,
+          "greeting": "Nine hundred lamps and two knees. You see the problem.",
+          "request": "Alderwick and I used to race up the hill, and I always won. I'd like to win it once more. Rejuvenation, if you please.",
+          "wrong": "My knees have read the label and they object.",
+          "thanks": "He planted these mirror orchids at the top, for whoever lost. I never told him I let them grow. They're yours.",
+          "journal": "Pip raced up the hill tonight with nobody beside them and still looked back at the top. I've put Uncle's orchids on the counter."
+        },
+        {
+          "potion": "Night Vision", "gift": "starbloom", "amount": 3,
+          "greeting": "Somebody's been at my lamp oil. Forty lamps dark on the east side, and not one of them broken.",
+          "request": "If I carry a light they'll see me coming. So I need to see in the dark. Night Vision.",
+          "wrong": "I could trip over a thief with that, I suppose. I'd rather see them.",
+          "thanks": "Starbloom. It grows under the lamps that have gone out. Funny what turns up when you stop lighting a place.",
+          "journal": "Pip is sitting up tonight to catch an oil thief. They took a spare blanket. I didn't ask why."
+        },
+        {
+          "potion": "Frost", "gift": "starbloom", "amount": 3,
+          "greeting": "Found my thief. Nine years old and freezing. She was burning the oil to keep warm.",
+          "request": "She's my apprentice now. Burned her hand on a housing on her first night, so I want Frost to cool the lot of them before she touches another.",
+          "wrong": "She'd like the colour, but it's Frost I'm after.",
+          "thanks": "She picked this starbloom for you herself. Nine hundred lamps. I've told her four hundred and fifty are hers.",
+          "journal": "The east side is lit again. There are two ladders leaning on the lamp by my door."
+        }
+      ]
+    }
+  ],
+  "regulars": [
+    {
+      "name": "Mossy Tam",
+      "greeting": "Afternoon. It smells better in here than it used to. Don't tell your uncle.",
+      "wrong": "That's a fine potion for somebody else.",
+      "thanks": "Just the thing. I found this on my walk and thought of you."
+    },
+    {
+      "name": "Goodwife Orla",
+      "greeting": "I said to myself, Orla, go and see the new alchemist. So here I am.",
+      "wrong": "No, dear. The other one.",
+      "thanks": "Wonderful. This has been growing behind my shed, and it keeps humming."
+    },
+    {
+      "name": "Bram the Ferryman",
+      "greeting": "River's slow today. Thought I'd stretch my legs.",
+      "wrong": "Can't say that'd help on a boat.",
+      "thanks": "Much obliged. A passenger left this behind, and it's more your line than mine."
+    }
+  ]
+}
