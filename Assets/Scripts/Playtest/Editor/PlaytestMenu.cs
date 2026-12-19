@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Runs the automated playthrough on a fresh save and puts the real save back afterwards. The backup is a file in
@@ -37,16 +38,19 @@ public static class PlaytestMenu
     }
 
     [MenuItem(Menu + "Run Automated Playtest (whole game)")]
-    private static void RunAll() => Run(0f);
+    private static void RunAll() => Ask(0f);
 
     [MenuItem(Menu + "Run Automated Playtest (first 30 minutes)")]
-    private static void RunOpening() => Run(30f);
+    private static void RunOpening() => Ask(30f);
 
     [MenuItem(Menu + "Run Automated Playtest (worlds only)")]
-    public static void RunWorlds() => Run(0f, "worlds");
+    private static void RunWorlds() => Ask(0f, "worlds");
 
     [MenuItem(Menu + "Record Station Clips")]
-    public static void Film() => Run(0f, "film");
+    private static void Film() => Ask(0f, "film");
+
+    [MenuItem(Menu + "Check Station Circles And Menus")]
+    private static void Check() => Ask(0f, "check");
 
     [MenuItem(Menu + "Open Playtest Logs")]
     private static void OpenLogs()
@@ -55,11 +59,26 @@ public static class PlaytestMenu
         EditorUtility.RevealInFinder(PlaytestLog.Folder + "/");
     }
 
-    /// <summary>Minutes of game time to play. Zero plays until nothing is left to do.</summary>
+    private static void Ask(float gameMinutes, string mode = "game")
+    {
+        if (!EditorApplication.isPlayingOrWillChangePlaymode && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            Begin(gameMinutes, mode);
+    }
+
+    /// <summary>
+    /// Starts from a script: "game", "worlds", "film" or "check". Zero minutes plays until nothing is left to do.
+    /// Never opens a window, because nobody may be there to answer it.
+    /// </summary>
     public static void Run(float gameMinutes, string mode = "game")
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+            if (SceneManager.GetSceneAt(i).isDirty) throw new InvalidOperationException("Save or discard the changes in the open scene first.");
+        Begin(gameMinutes, mode);
+    }
+
+    private static void Begin(float gameMinutes, string mode)
+    {
         EditorSceneManager.OpenScene(ScenePath);
         Save();
         PotiondexProgress.ClearAll();
@@ -79,9 +98,10 @@ public static class PlaytestMenu
             PlaytestLog.Event("Note", "This is the automated playtest, not a person.");
             string mode = SessionState.GetString(Mode, "game");
             // Statics outlive a play session in this project, so clear what the last run left.
-            AutomatedPlaythrough.IsDone = StationFilm.IsDone = false;
+            AutomatedPlaythrough.IsDone = StationFilm.IsDone = StationCheck.IsDone = false;
             AutomatedPlaythrough.WorldsOnly = mode == "worlds";
             if (mode == "film") StationFilm.Begin();
+            else if (mode == "check") StationCheck.Begin();
             else AutomatedPlaythrough.Begin();
         }
         if (change != PlayModeStateChange.EnteredEditMode) return;
@@ -92,7 +112,7 @@ public static class PlaytestMenu
 
     private static void Watch()
     {
-        if (!EditorApplication.isPlaying || !SessionState.GetBool(Running, false) || !AutomatedPlaythrough.IsDone && !StationFilm.IsDone) return;
+        if (!EditorApplication.isPlaying || !SessionState.GetBool(Running, false) || !AutomatedPlaythrough.IsDone && !StationFilm.IsDone && !StationCheck.IsDone) return;
         SessionState.EraseBool(Running);
         Debug.Log($"Automated playtest finished. The log is {PlaytestLog.CurrentFile}");
         EditorApplication.ExitPlaymode();
