@@ -119,6 +119,21 @@ public class EssenceNeedleController : MonoBehaviour, IInteractable
         UpdateIndicator();
     }
 
+    /// <summary>Turns the handle towards the target without the player. Used by the Seeking Needle enchantment.</summary>
+    internal void SeekTarget(float deltaTime)
+    {
+        const float secondsForFullSweep = 3f;
+        float turn = Mathf.DeltaAngle(needleGlobalYRange.x, targetAngle);
+        float span = needleGlobalYRange.y - needleGlobalYRange.x;
+        if (span < 0f && turn > 0f) turn -= 360f;
+        else if (span > 0f && turn < 0f) turn += 360f;
+        float goal = Mathf.Lerp(handleLocalZRange.x, handleLocalZRange.y, Mathf.Approximately(span, 0f) ? 0f : turn / span);
+        float step = Mathf.Abs(handleLocalZRange.y - handleLocalZRange.x) / secondsForFullSweep * deltaTime;
+        isCalibrating = true;
+        SetHandleAngle(Mathf.MoveTowards(handleAngle, goal, step));
+        isCalibrating = false;
+    }
+
     public void StopCalibrating()
     {
         isCalibrating = false;

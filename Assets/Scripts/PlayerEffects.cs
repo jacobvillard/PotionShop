@@ -95,7 +95,6 @@ public sealed class PlayerEffects : MonoBehaviour
             case PotionEffect.Sleep:
                 ShopHud.Blink();
                 CustomerDirector.Instance?.SkipWait();
-                IngredientRack.Instance?.GrowAll();
                 break;
             case PotionEffect.Shrink:
                 End(PotionEffect.Grow);
@@ -106,7 +105,8 @@ public sealed class PlayerEffects : MonoBehaviour
         }
 
         if (look.Seconds > 0f)
-            endTimes[look.Effect] = Time.time + EnchantmentCatalog.Tune(EnchantmentCatalog.Draughts, look.Seconds, 1.5f);
+            endTimes[look.Effect] = Time.time + look.Seconds;
+        PlaytestLog.Event("Drank", look.Recipe);
         ShopHud.Toast(look.Taste);
         return true;
     }
@@ -176,6 +176,7 @@ public sealed class PlayerEffects : MonoBehaviour
         controller.enabled = false;
         transform.position = position;
         controller.enabled = true;
+        safePosition = position;
     }
 
     private bool FindFloor(Vector3 from, out Vector3 floor)
@@ -202,8 +203,9 @@ public sealed class PlayerEffects : MonoBehaviour
         return true;
     }
 
+    /// <summary>Somewhere the player may stand: under the shop's roof, or on the ground of a small world.</summary>
     private bool IsIndoors(Vector3 position) =>
-        Physics.Raycast(position, Vector3.up, 8f, ~0, QueryTriggerInteraction.Ignore) && FindFloor(position, out _);
+        (PortalGate.IsAway || Physics.Raycast(position, Vector3.up, 8f, ~0, QueryTriggerInteraction.Ignore)) && FindFloor(position, out _);
 
     private bool IsOwn(Collider other) =>
         other.transform.IsChildOf(transform) ||

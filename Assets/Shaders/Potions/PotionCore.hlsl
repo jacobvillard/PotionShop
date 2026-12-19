@@ -18,6 +18,7 @@ CBUFFER_START(UnityPerMaterial)
     float _WobbleZ;
     float _Glow;
     float _Speed;
+    float _Ghost; // 0 is solid. Only the transparent liquids use it.
 CBUFFER_END
 
 float Hash31(float3 p)

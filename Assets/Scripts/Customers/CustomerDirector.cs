@@ -13,8 +13,8 @@ public sealed class CustomerRequest
 }
 
 /// <summary>
-/// Sends customers into the shop one at a time. Story visits wait until their potion's formula is open and
-/// every ingredient can be had, so no customer asks for something the player cannot make.
+/// Sends customers into the shop one at a time. Story visits wait until their potion's formula is open. Every
+/// ingredient of an open formula can be had in the shop or through the portal, so nobody asks for the impossible.
 /// </summary>
 public sealed class CustomerDirector : MonoBehaviour
 {
@@ -69,7 +69,9 @@ public sealed class CustomerDirector : MonoBehaviour
 
     private void Update()
     {
-        if (current != null || Time.time < nextVisit) return;
+        // Nobody calls in while the player is out gathering.
+        if (PortalGate.IsAway) nextVisit += Time.deltaTime;
+        if (current != null || PortalGate.IsAway || Time.time < nextVisit) return;
         // The will is the opening beat. Nobody walks in over it.
         if (!ShopProgress.Has(ShopProgress.Will)) return;
 
@@ -92,6 +94,7 @@ public sealed class CustomerDirector : MonoBehaviour
         asked = false;
         current = Instantiate(prefab, path[0].position, path[0].rotation);
         current.Begin(this, request, tint);
+        PlaytestLog.Event("Customer", $"{request.Name} came for {request.Potion}");
     }
 
     /// <summary>The open story visit that is furthest behind, so the three stories move along together.</summary>
@@ -124,7 +127,10 @@ public sealed class CustomerDirector : MonoBehaviour
         regularIndex = (regularIndex + 1) % regulars.Length;
         RegularCustomer regular = regulars[regularIndex];
         string potion = potions[UnityEngine.Random.Range(0, potions.Count)];
-        string gift = RareIngredients.All.Where(ShopProgress.KnowsRare).OrderBy(ShopProgress.RareStock).FirstOrDefault();
+        // They replace something their own potion used up, or bring whatever the rack is lowest on.
+        string gift = RareIngredients.All.Where(species => WorldCatalog.RecipesUsing(species).Contains(potion))
+            .Concat(RareIngredients.All.Where(ShopProgress.KnowsRare)).OrderBy(species => WorldCatalog.RecipesUsing(species).Contains(potion) ? 0 : 1)
+            .ThenBy(ShopProgress.RareStock).FirstOrDefault();
         return new CustomerRequest
         {
             StoryId = string.Empty, Name = regular.name, Potion = potion, Gift = gift, Amount = gift == null ? 0 : 2,
@@ -133,17 +139,13 @@ public sealed class CustomerDirector : MonoBehaviour
         };
     }
 
-    /// <summary>True when the formula is open and each ingredient comes from the shop or the rare rack.</summary>
-    public static bool CanBrew(string recipeName)
-    {
-        if (!PotiondexGraph.IsAvailable(PotiondexGraph.FindByRecipe(recipeName))) return false;
-        PotionRecipe recipe = Resources.Load<PotionRecipeBook>("PotionRecipeBook")?.FindByName(recipeName);
-        return recipe != null && recipe.additionalIngredients.All(item =>
-            !(RareIngredients.SpeciesOf(item.ingredientId) is string species) || ShopProgress.KnowsRare(species));
-    }
+    /// <summary>True when the formula is open in the Potiondex.</summary>
+    public static bool CanBrew(string recipeName) =>
+        PotiondexGraph.IsAvailable(PotiondexGraph.FindByRecipe(recipeName));
 
     internal void Served(CustomerRequest request)
     {
+        PlaytestLog.Event("Customer", $"{request.Name} was served {request.Potion}");
         int amount = request.Amount * (lucky ? 2 : 1);
         if (!string.IsNullOrEmpty(request.Gift) && amount > 0)
         {

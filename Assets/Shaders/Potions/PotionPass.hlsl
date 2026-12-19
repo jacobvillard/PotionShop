@@ -57,7 +57,7 @@ half4 PotionFrag(Varyings input, bool frontFace : SV_IsFrontFace) : SV_Target
     colour = colour * shade + _ColorC.rgb * rim * 0.35 * frontFace;
     colour = lerp(colour, lerp(colour, float3(1, 1, 1), 0.45), foam);
     colour += pattern.rgb * pattern.a * _Glow;
-    return half4(MixFog(colour, input.fog), 1.0);
+    return half4(MixFog(colour, input.fog), 1.0 - _Ghost);
 }
 
 half4 PotionDepthFrag(Varyings input) : SV_Target

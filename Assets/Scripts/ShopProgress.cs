@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>Everything the shop remembers besides brewed formulas: the will, enchantments, customers and rare stock.</summary>
@@ -48,17 +50,16 @@ internal static class ShopProgress
     internal static void ChangeRareStock(string species, int amount) =>
         SetInt(StockPrefix + species, Mathf.Max(0, RareStock(species) + amount));
 
+    /// <summary>Every key this save can hold, except the Potiondex, which keeps its own.</summary>
+    internal static IEnumerable<string> SaveKeys => new[] { Will, WillPose, RenownKey }
+        .Concat(EnchantmentCatalog.All.Select(enchantment => enchantment.Key))
+        .Concat(CustomerStories.Load().customers.Select(story => StoryPrefix + story.id))
+        .Concat(RareIngredients.All.Select(species => StockPrefix + species))
+        .Concat(StationGuide.SaveKeys);
+
     internal static void Clear()
     {
-        PlayerPrefs.DeleteKey(Will);
-        PlayerPrefs.DeleteKey(WillPose);
-        PlayerPrefs.DeleteKey(RenownKey);
-        foreach (Enchantment enchantment in EnchantmentCatalog.All)
-            PlayerPrefs.DeleteKey(enchantment.Key);
-        foreach (CustomerStory story in CustomerStories.Load().customers)
-            PlayerPrefs.DeleteKey(StoryPrefix + story.id);
-        foreach (string species in RareIngredients.All)
-            PlayerPrefs.DeleteKey(StockPrefix + species);
+        foreach (string key in SaveKeys) PlayerPrefs.DeleteKey(key);
         Save();
     }
 

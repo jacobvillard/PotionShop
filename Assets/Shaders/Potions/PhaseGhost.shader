@@ -8,6 +8,7 @@ Shader "Potions/PhaseGhost"
         _Fill ("Fill", Range(0, 1)) = 0.62
         _Glow ("Glow", Range(0, 4)) = 1
         _Speed ("Speed", Range(0, 4)) = 1
+        _Ghost ("Ghost", Range(0, 1)) = 0
         _WobbleX ("Wobble X", Float) = 0
         _WobbleZ ("Wobble Z", Float) = 0
         _BoundsCenter ("Mesh Bounds Center", Vector) = (0, 0, 0.0427, 0)
@@ -16,8 +17,9 @@ Shader "Potions/PhaseGhost"
 
     SubShader
     {
-        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "TransparentCutout" "Queue" = "AlphaTest" }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent-10" }
         Cull Off
+        Blend SrcAlpha OneMinusSrcAlpha
 
         HLSLINCLUDE
         #include "PotionCore.hlsl"
@@ -44,18 +46,6 @@ Shader "Potions/PhaseGhost"
             #pragma vertex PotionVert
             #pragma fragment PotionFrag
             #pragma multi_compile_fog
-            #pragma multi_compile_instancing
-            ENDHLSL
-        }
-
-        Pass
-        {
-            Name "DepthOnly"
-            Tags { "LightMode" = "DepthOnly" }
-            ColorMask R
-            HLSLPROGRAM
-            #pragma vertex PotionVert
-            #pragma fragment PotionDepthFrag
             #pragma multi_compile_instancing
             ENDHLSL
         }

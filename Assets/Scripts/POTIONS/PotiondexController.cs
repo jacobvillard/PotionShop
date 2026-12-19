@@ -30,10 +30,11 @@ public sealed class PotiondexController : MonoBehaviour
     private int drawingRouteId = -1;
     private int nextRouteId;
     private readonly Dictionary<string, TextMeshProUGUI> sectionLabels = new Dictionary<string, TextMeshProUGUI>();
-    private GameObject root, tooltip;
-    private RectTransform map, tooltipRect, magicalFlare;
+    private GameObject root;
+    private RectTransform map, magicalFlare;
+    private CodexPanSurface surface;
+    private CodexTooltip tooltip;
     private Image magicalFlareImage;
-    private TextMeshProUGUI tooltipText;
     private Sprite lockedIcon;
     private TMP_FontAsset font;
     private PotionRecipeBook recipes;
@@ -41,7 +42,6 @@ public sealed class PotiondexController : MonoBehaviour
     private PlayerController playerController;
     private bool playerControllerWasEnabled;
     private PotiondexSettings settings;
-    private float zoom = 1f;
     private int layoutHash;
     private int openingViewHash;
     private int goldBorderHash;
@@ -95,15 +95,14 @@ public sealed class PotiondexController : MonoBehaviour
         BuildMap(area);
         BuildMagicalBackdrop();
         BuildMagicalBorder(root.transform);
-        BuildTooltip();
-        BuildCloseButton();
+        tooltip = BuildTooltip(root.transform);
+        BuildCloseButton(root.transform, "CLOSE CODEX", () => SetOpen(false));
         Canvas rootCanvas = root.GetComponentInParent<Canvas>();
         menuCursor = rootCanvas == null ? null : rootCanvas.GetComponent<MainMenuCursor>();
         if (menuCursor == null && rootCanvas != null)
             menuCursor = rootCanvas.gameObject.AddComponent<MainMenuCursor>();
         root.SetActive(false);
         PotiondexProgress.Changed += OnProgressChanged;
-        ShopProgress.Changed += OnProgressChanged;
     }
 
     private void Start()
@@ -115,7 +114,6 @@ public sealed class PotiondexController : MonoBehaviour
     private void OnDestroy()
     {
         PotiondexProgress.Changed -= OnProgressChanged;
-        ShopProgress.Changed -= OnProgressChanged;
         PauseMenu.Instance?.SetExternalMenuCursor(false);
         if (playerController != null) playerController.enabled = playerControllerWasEnabled;
     }
@@ -137,7 +135,7 @@ public sealed class PotiondexController : MonoBehaviour
         if (currentOpeningViewHash != openingViewHash)
         {
             openingViewHash = currentOpeningViewHash;
-            if (root.activeSelf) ResetToOpeningView();
+            if (root.activeSelf) surface.ResetView();
         }
         if (settings.defaultOpen != previousDefaultOpen)
         {
@@ -176,7 +174,7 @@ public sealed class PotiondexController : MonoBehaviour
                 playerController.enabled = false;
             }
             root.SetActive(true);
-            ResetToOpeningView();
+            surface.ResetView();
             RefreshKnownReveals();
             PauseMenu.Instance?.SetExternalMenuCursor(true);
             menuCursor?.SetCursorActive(true);
@@ -218,8 +216,9 @@ public sealed class PotiondexController : MonoBehaviour
     private void BuildMap(RectTransform area)
     {
         area.gameObject.AddComponent<RectMask2D>();
-        area.gameObject.AddComponent<PotiondexPanSurface>().Initialize(this);
+        surface = area.gameObject.AddComponent<CodexPanSurface>();
         map = NewRect("Potion Tree", area); map.anchorMin = map.anchorMax = new Vector2(.5f, .5f); map.pivot = new Vector2(.5f, 1f); map.sizeDelta = new Vector2(1900, EffectiveSectionGap * 6f + 420f); map.anchoredPosition = new Vector2(0, 400);
+        surface.Initialize(map, settings);
         foreach (Node node in nodes.Values) CreateNode(node);
         foreach (Node node in nodes.Values) foreach (string parent in node.prerequisites) DrawElbow(nodes[parent], node);
         foreach (Node node in nodes.Values) CreateSectionLabel(node);
@@ -244,6 +243,55 @@ public sealed class PotiondexController : MonoBehaviour
     internal TMP_FontAsset MenuFont => font;
     internal Sprite MenuShape => RoundedSprite;
     internal static readonly Color CloseButtonColor = new Color(.35f, .16f, .2f, .95f);
+
+    internal PotiondexSettings Settings => settings;
+    internal Sprite LockedIcon => lockedIcon;
+
+    /// <summary>
+    /// Makes a full-screen menu beside the codex, on the same canvas with the same artwork, frame and scale.
+    /// </summary>
+    internal RectTransform CreateCompanion(string name, string closeCaption, UnityEngine.Events.UnityAction close, out RectTransform area)
+    {
+        var source = (RectTransform)root.transform;
+        RectTransform page = NewRect(name, source.parent);
+        CopyRect(source, page);
+        page.SetSiblingIndex(source.GetSiblingIndex() + 1);
+        Transform artwork = source.Find("BG");
+        if (artwork != null) Instantiate(artwork, page, false);
+
+        var sourceArea = (RectTransform)source.Find("DraggableArea");
+        Image backdrop = NewImage("Area", page);
+        area = backdrop.rectTransform;
+        CopyRect(sourceArea, area);
+        if (sourceArea.TryGetComponent(out Image sourceImage))
+        {
+            backdrop.sprite = sourceImage.sprite;
+            backdrop.type = sourceImage.type;
+            backdrop.color = sourceImage.color;
+        }
+        area.gameObject.AddComponent<RectMask2D>();
+        if (settings.magicalFlareSprite != null)
+        {
+            Image flare = NewImage("Magical Flare", area);
+            flare.sprite = settings.magicalFlareSprite;
+            flare.color = settings.magicalFlareColor;
+            flare.raycastTarget = false;
+            flare.rectTransform.sizeDelta = Vector2.one * settings.magicalFlareSize;
+        }
+        BuildMagicalBorder(page);
+        BuildCloseButton(page, closeCaption, close);
+        return page;
+    }
+
+    private static void CopyRect(RectTransform from, RectTransform to)
+    {
+        to.anchorMin = from.anchorMin;
+        to.anchorMax = from.anchorMax;
+        to.pivot = from.pivot;
+        to.anchoredPosition = from.anchoredPosition;
+        to.sizeDelta = from.sizeDelta;
+        to.localScale = from.localScale;
+    }
 
     internal void StyleCompanionPanel(Image panel)
     {
@@ -309,7 +357,7 @@ public sealed class PotiondexController : MonoBehaviour
         NodeView view = square.AddComponent<NodeView>(); view.Initialize(this, node, backing, icon, goldBorder); views.Add(node.id, view);
     }
 
-    private GameObject CreateGoldBorder(Transform parent)
+    internal GameObject CreateGoldBorder(Transform parent)
     {
         GameObject border = NewRect("Unlocked Gold Border", parent).gameObject; border.SetActive(false);
         foreach (int side in new[] { 0, 1, 2, 3 })
@@ -431,22 +479,24 @@ public sealed class PotiondexController : MonoBehaviour
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, 1f); label.rectTransform.sizeDelta = new Vector2(420, 36); label.rectTransform.anchoredPosition = new Vector2(-760, node.position.y + 132f) + settings.sectionTitleOffset; sectionLabels[node.section] = label;
     }
 
-    private void BuildTooltip()
+    internal CodexTooltip BuildTooltip(Transform parent)
     {
-        GameObject panel = new GameObject("Potion Tooltip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); panel.transform.SetParent(root.transform, false); tooltip = panel;
-        Image image = panel.GetComponent<Image>(); image.sprite = RoundedSprite; image.type = Image.Type.Sliced; image.color = new Color(.55f, .4f, .72f, 1f); image.raycastTarget = false;
-        tooltipRect = panel.GetComponent<RectTransform>(); tooltipRect.anchorMin = tooltipRect.anchorMax = new Vector2(0, 1); tooltipRect.pivot = new Vector2(0, 1); tooltipRect.sizeDelta = new Vector2(360, 260);
-        Image fill = NewImage("Inset", panel.transform); fill.sprite = RoundedSprite; fill.type = Image.Type.Sliced; fill.color = new Color(.08f, .055f, .12f, .98f); fill.raycastTarget = false; Stretch(fill.rectTransform, 4f);
-        tooltipText = NewText(string.Empty, fill.transform, 18, new Color(.94f, .9f, 1f)); tooltipText.raycastTarget = false; tooltipText.alignment = TextAlignmentOptions.TopLeft; tooltipText.rectTransform.anchorMin = tooltipText.rectTransform.anchorMax = new Vector2(0, 1); tooltipText.rectTransform.pivot = new Vector2(0, 1); tooltipText.rectTransform.anchoredPosition = new Vector2(14, -12);
-        tooltip.SetActive(false);
+        Image image = NewImage("Tooltip", parent); image.sprite = RoundedSprite; image.type = Image.Type.Sliced; image.color = new Color(.55f, .4f, .72f, 1f); image.raycastTarget = false;
+        RectTransform rect = image.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(0, 1); rect.sizeDelta = new Vector2(360, 260);
+        Image fill = NewImage("Inset", rect); fill.sprite = RoundedSprite; fill.type = Image.Type.Sliced; fill.color = new Color(.08f, .055f, .12f, .98f); fill.raycastTarget = false; Stretch(fill.rectTransform, 4f);
+        TextMeshProUGUI text = NewText(string.Empty, fill.transform, 18, new Color(.94f, .9f, 1f)); text.raycastTarget = false; text.alignment = TextAlignmentOptions.TopLeft; text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0, 1); text.rectTransform.pivot = new Vector2(0, 1); text.rectTransform.anchoredPosition = new Vector2(14, -12);
+        var note = image.gameObject.AddComponent<CodexTooltip>();
+        note.Initialize(text, settings);
+        note.Hide();
+        return note;
     }
 
-    private void BuildCloseButton()
+    private void BuildCloseButton(Transform parent, string caption, UnityEngine.Events.UnityAction close)
     {
-        Image buttonImage = NewImage("Close Potiondex", root.transform); buttonImage.sprite = RoundedSprite; buttonImage.type = Image.Type.Sliced; buttonImage.color = CloseButtonColor;
+        Image buttonImage = NewImage("Close", parent); buttonImage.sprite = RoundedSprite; buttonImage.type = Image.Type.Sliced; buttonImage.color = CloseButtonColor;
         RectTransform rect = buttonImage.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f); rect.pivot = new Vector2(1f, 1f); rect.anchoredPosition = new Vector2(-38f, -38f); rect.sizeDelta = new Vector2(176f, 38f);
-        Button button = buttonImage.gameObject.AddComponent<Button>(); button.onClick.AddListener(() => SetOpen(false));
-        TextMeshProUGUI text = NewText("CLOSE CODEX", buttonImage.transform, 14f, Color.white); text.alignment = TextAlignmentOptions.Center; Stretch(text.rectTransform, 0f);
+        Button button = buttonImage.gameObject.AddComponent<Button>(); button.onClick.AddListener(close);
+        TextMeshProUGUI text = NewText(caption, buttonImage.transform, 14f, Color.white); text.alignment = TextAlignmentOptions.Center; Stretch(text.rectTransform, 0f);
     }
 
     internal bool IsAvailable(Node node) => settings.unlockAllForTesting || PotiondexGraph.IsAvailable(PotiondexGraph.FindByRecipe(node.recipe));
@@ -576,71 +626,26 @@ public sealed class PotiondexController : MonoBehaviour
             Node first = nodes.Values.Where(node => node.section == pair.Key).OrderByDescending(node => node.position.y).First();
             pair.Value.rectTransform.anchoredPosition = new Vector2(-760f, first.position.y + 132f) + settings.sectionTitleOffset;
         }
-        zoom = Mathf.Clamp(zoom, settings.minimumZoom, settings.maximumZoom);
-        map.localScale = Vector3.one * zoom;
+        surface.Refit();
     }
 
     internal void ShowTooltip(Node node, Vector2 screenPosition)
     {
-        if (!IsAvailable(node)) tooltipText.text = "<b>LOCKED FORMULA</b>\n\n" + (EnchantmentCatalog.WardOver(node.section) is Enchantment ward && !ward.IsApplied
-            ? $"Apply the {ward.Name} enchantment (L) to open this section."
-            : "Brew every potion leading into this square to reveal its formula.");
-        else
+        string note = "<b>LOCKED FORMULA</b>\n\nBrew every potion leading into this square to reveal its formula.";
+        if (IsAvailable(node))
         {
             PotionRecipe recipe = recipes == null ? null : recipes.FindByName(node.recipe);
-            tooltipText.text = $"<b>{node.id}</b>\n<size=75%>{node.section}</size>\n\n<b>INGREDIENTS</b>\n{PotionRecipeBook.DescribeIngredients(recipe)}";
+            note = $"<b>{node.id}</b>\n<size=75%>{node.section}</size>\n\n<b>INGREDIENTS</b>\n{PotionRecipeBook.DescribeIngredients(recipe)}";
         }
-        Vector2 preferred = tooltipText.GetPreferredValues(400f, 0f);
-        float width = Mathf.Clamp(preferred.x + 28f, 210f, 430f);
-        float height = Mathf.Clamp(tooltipText.GetPreferredValues(width - 28f, 0f).y + 26f, 72f, 360f);
-        tooltipRect.localScale = Vector3.one * settings.tooltipScale;
-        tooltipRect.sizeDelta = new Vector2(width, height);
-        tooltipText.rectTransform.sizeDelta = new Vector2(width - 28f, height - 24f);
-        float scaledWidth = width * settings.tooltipScale;
-        float scaledHeight = height * settings.tooltipScale;
-        float x = screenPosition.x + 18f;
-        float y = screenPosition.y - 18f;
-        if (x + scaledWidth > Screen.width) x = screenPosition.x - scaledWidth - 18f;
-        if (y - scaledHeight < 0f) y = screenPosition.y + scaledHeight + 18f;
-        tooltipRect.position = new Vector2(x, y); tooltip.SetActive(true);
+        tooltip.Show(note, screenPosition);
     }
-    internal void HideTooltip() => tooltip.SetActive(false);
-    internal void Pan(Vector2 delta) { map.anchoredPosition += delta * settings.dragSpeed; ClampMapPosition(); }
-    internal void Zoom(float wheelDelta)
-    {
-        if (Mathf.Approximately(wheelDelta, 0f)) return;
-        zoom = Mathf.Clamp(zoom + wheelDelta * settings.zoomStep, settings.minimumZoom, settings.maximumZoom);
-        map.localScale = Vector3.one * zoom;
-        ClampMapPosition();
-    }
+    internal void HideTooltip() => tooltip.Hide();
 
-    private void ResetToOpeningView()
-    {
-        zoom = Mathf.Clamp(settings.openingZoom, settings.minimumZoom, settings.maximumZoom);
-        map.localScale = Vector3.one * zoom;
-        map.anchoredPosition = settings.openingMapPosition;
-        ClampMapPosition();
-    }
-
-    private void ClampMapPosition()
-    {
-        if (map == null || map.parent is not RectTransform viewport) return;
-        float halfViewportWidth = viewport.rect.width * .5f;
-        float halfViewportHeight = viewport.rect.height * .5f;
-        float halfMapWidth = map.rect.width * map.localScale.x * .5f;
-        float mapHeight = map.rect.height * map.localScale.y;
-        float minX = Mathf.Min(halfViewportWidth - halfMapWidth, halfMapWidth - halfViewportWidth);
-        float maxX = Mathf.Max(halfViewportWidth - halfMapWidth, halfMapWidth - halfViewportWidth);
-        float minY = halfViewportHeight;
-        float maxY = Mathf.Max(halfViewportHeight, mapHeight - halfViewportHeight);
-        map.anchoredPosition = new Vector2(Mathf.Clamp(map.anchoredPosition.x, minX, maxX), Mathf.Clamp(map.anchoredPosition.y, minY, maxY));
-    }
-
-    private static RectTransform NewRect(string name, Transform parent) { GameObject go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false); return go.GetComponent<RectTransform>(); }
-    private static Image NewImage(string name, Transform parent) { GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); go.transform.SetParent(parent, false); return go.GetComponent<Image>(); }
-    private TextMeshProUGUI NewText(string value, Transform parent, float size, Color color) { GameObject go = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)); go.transform.SetParent(parent, false); TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>(); text.font = font; text.text = value; text.fontSize = size; text.color = color; text.textWrappingMode = TextWrappingModes.Normal; return text; }
+    internal static RectTransform NewRect(string name, Transform parent) { GameObject go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false); return go.GetComponent<RectTransform>(); }
+    internal static Image NewImage(string name, Transform parent) { GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); go.transform.SetParent(parent, false); return go.GetComponent<Image>(); }
+    internal TextMeshProUGUI NewText(string value, Transform parent, float size, Color color) { GameObject go = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)); go.transform.SetParent(parent, false); TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>(); text.font = font; text.text = value; text.fontSize = size; text.color = color; text.textWrappingMode = TextWrappingModes.Normal; return text; }
     private Sprite RoundedSprite => roundedSprite ??= CreateRoundedSprite();
-    private Sprite ArrowSprite => arrowSprite ??= CreateArrowSprite();
+    internal Sprite ArrowSprite => arrowSprite ??= CreateArrowSprite();
     private void CreateArrow(Vector2 position, float angle)
     {
         Image arrow = NewImage("Arrow", map); arrow.sprite = ArrowSprite; arrow.color = new Color(.35f, .72f, .82f, 1f); arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = new Vector2(.5f, 1f); arrow.rectTransform.sizeDelta = new Vector2(14f, 14f); arrow.rectTransform.anchoredPosition = position; arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle); arrow.rectTransform.SetAsFirstSibling(); branches.Add(arrow);
@@ -713,7 +718,7 @@ public sealed class PotiondexController : MonoBehaviour
         for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) { bool inside = x >= 4 && x <= 28 && Mathf.Abs(y - 16) <= (x - 4) * .5f; texture.SetPixel(x, y, new Color(1, 1, 1, inside ? 1 : 0)); }
         texture.Apply(); return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f));
     }
-    private static void Stretch(RectTransform rect, float inset) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = new Vector2(inset, inset); rect.offsetMax = new Vector2(-inset, -inset); }
+    internal static void Stretch(RectTransform rect, float inset) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = new Vector2(inset, inset); rect.offsetMax = new Vector2(-inset, -inset); }
 
     private void BuildData()
     {
@@ -765,12 +770,4 @@ internal sealed class NodeView : MonoBehaviour, IPointerEnterHandler, IPointerEx
     }
     public void OnPointerEnter(PointerEventData eventData) => owner.ShowTooltip(Node, eventData.position);
     public void OnPointerExit(PointerEventData eventData) => owner.HideTooltip();
-}
-
-internal sealed class PotiondexPanSurface : MonoBehaviour, IDragHandler, IScrollHandler
-{
-    private PotiondexController owner;
-    public void Initialize(PotiondexController controller) => owner = controller;
-    public void OnDrag(PointerEventData eventData) => owner.Pan(eventData.delta);
-    public void OnScroll(PointerEventData eventData) => owner.Zoom(eventData.scrollDelta.y);
 }

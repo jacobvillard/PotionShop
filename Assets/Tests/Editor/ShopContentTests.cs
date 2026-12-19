@@ -46,55 +46,48 @@ public sealed class ShopContentTests
     }
 
     [Test]
-    public void Wards_CoverRealSectionsAndEnchantmentKeysAreUnique()
+    public void Enchantments_FollowARealStationAndOpenByTheEndOfTheStories()
     {
-        var sections = new HashSet<string>(PotiondexGraph.All.Select(entry => entry.Section));
-        foreach (Enchantment enchantment in EnchantmentCatalog.All)
-            if (enchantment.Section != null) Assert.That(sections, Does.Contain(enchantment.Section));
+        int storyVisits = CustomerStories.Load().customers.Sum(story => story.visits.Length);
         Assert.That(EnchantmentCatalog.All.Select(enchantment => enchantment.Key), Is.Unique);
+        foreach (Enchantment enchantment in EnchantmentCatalog.All)
+        {
+            Assert.That(StationGuide.Find(enchantment.Station), Is.Not.Null, enchantment.Name);
+            Assert.That(enchantment.Renown, Is.LessThanOrEqualTo(storyVisits), enchantment.Name);
+            if (enchantment.After == null) continue;
+            Enchantment first = EnchantmentCatalog.Find(enchantment.After);
+            Assert.That(first, Is.Not.Null, enchantment.Name);
+            Assert.That(first.Renown, Is.LessThanOrEqualTo(enchantment.Renown), enchantment.Name);
+        }
     }
 
-    /// <summary>Plays the whole game as data: a new shop must be able to finish every story and brew every potion.</summary>
+    [Test]
+    public void EveryRareIngredient_GrowsInExactlyOneWorld()
+    {
+        Assert.That(WorldCatalog.All.SelectMany(world => world.Species), Is.EquivalentTo(RareIngredients.All));
+        foreach (string species in RareIngredients.All)
+            Assert.That(WorldCatalog.RecipesUsing(species), Is.Not.Empty, species + " is in no recipe");
+    }
+
+    /// <summary>Plays the whole game as data: without any enchantment, a new shop can brew everything and finish every story.</summary>
     [Test]
     public void NewGame_CanFinishEveryStoryAndBrewEveryPotion()
     {
+        var brewed = new HashSet<string>();
+        Dictionary<string, string> recipeById = PotiondexGraph.All.ToDictionary(item => item.Id, item => item.Recipe);
+        while (PotiondexGraph.All.FirstOrDefault(entry => !brewed.Contains(entry.Recipe) &&
+            entry.Prerequisites.All(id => brewed.Contains(recipeById[id]))) is PotiondexGraph.Entry next)
+            brewed.Add(next.Recipe);
+        Assert.That(Recipes().Select(recipe => recipe.potionName).Except(brewed), Is.Empty);
+
         CustomerStory[] stories = CustomerStories.Load().customers;
         Assert.That(stories.Length, Is.GreaterThanOrEqualTo(3));
-        var brewed = new HashSet<string>();
-        var rare = new HashSet<string>();
-        var steps = stories.ToDictionary(story => story.id, _ => 0);
-
-        for (int renown = 0; renown < 200; renown++)
+        foreach (StoryVisit visit in stories.SelectMany(story => story.visits))
         {
-            while (true)
-            {
-                PotionRecipe next = Recipes().FirstOrDefault(recipe => !brewed.Contains(recipe.potionName) && CanBrew(recipe, brewed, rare, renown));
-                if (next == null) break;
-                brewed.Add(next.potionName);
-            }
-
-            CustomerStory story = stories.Where(item => steps[item.id] < item.visits.Length)
-                .Where(item => brewed.Contains(item.visits[steps[item.id]].potion)).OrderBy(item => steps[item.id]).FirstOrDefault();
-            if (story == null) continue;
-            StoryVisit visit = story.visits[steps[story.id]++];
-            if (string.IsNullOrEmpty(visit.gift)) continue;
-            Assert.That(RareIngredients.Contains(visit.gift), $"{story.id} gives an unknown ingredient: {visit.gift}");
-            rare.Add(visit.gift);
+            Assert.That(brewed, Does.Contain(visit.potion));
+            Assert.That(RareIngredients.Contains(visit.gift), $"Unknown gift: {visit.gift}");
+            Assert.That(visit.amount, Is.GreaterThan(0));
         }
-
-        foreach (CustomerStory story in stories)
-            Assert.That(steps[story.id], Is.EqualTo(story.visits.Length), story.name + " gets stuck");
-        Assert.That(Recipes().Select(recipe => recipe.potionName).Except(brewed), Is.Empty);
-    }
-
-    private static bool CanBrew(PotionRecipe recipe, HashSet<string> brewed, HashSet<string> rare, int renown)
-    {
-        PotiondexGraph.Entry entry = PotiondexGraph.FindByRecipe(recipe.potionName);
-        Enchantment ward = EnchantmentCatalog.WardOver(entry.Section);
-        if (ward != null && (renown < ward.Renown || ward.Brewed != null && !brewed.Contains(ward.Brewed))) return false;
-        Dictionary<string, string> recipeById = PotiondexGraph.All.ToDictionary(item => item.Id, item => item.Recipe);
-        return entry.Prerequisites.All(id => brewed.Contains(recipeById[id])) &&
-            recipe.additionalIngredients.All(item => !(RareIngredients.SpeciesOf(item.ingredientId) is string species) || rare.Contains(species));
     }
 
     private static IEnumerable<PotionRecipe> Recipes()

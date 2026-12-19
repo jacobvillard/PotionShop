@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &767527669853600727
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7550602237470937196}
+  m_Layer: 3
+  m_Name: Charm
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7550602237470937196
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 767527669853600727}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7961853913851352493}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2535882662347606360
 GameObject:
   m_ObjectHideFlags: 0
@@ -214,6 +245,7 @@ GameObject:
   - component: {fileID: 6565997494702518502}
   - component: {fileID: 3590542103401392215}
   - component: {fileID: 1167058498349788103}
+  - component: {fileID: 3136173868121655682}
   m_Layer: 3
   m_Name: FireBreathPotion
   m_TagString: Untagged
@@ -236,7 +268,8 @@ Transform:
   m_Children:
   - {fileID: 1283972806728926282}
   - {fileID: 2342819977769351055}
-  - {fileID: 273882465362196043}
+  - {fileID: 3234152570066834041}
+  - {fileID: 7550602237470937196}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7580630229140880957
@@ -358,7 +391,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PotionBottle
   recipeName: Fire Breath
---- !u!1 &6793194807560960356
+--- !u!114 &3136173868121655682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5709112046209051696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 298da742c8f397e49b3e9440cb4248bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PotionCharm
+  style: 6
+  liquid: {fileID: 7642171243381882240}
+  shell: []
+  parts: []
+  masks: []
+  lamp: {fileID: 0}
+  colour: {r: 1, g: 0.84705883, b: 0.2901961, a: 1}
+--- !u!1 &5913286007328031045
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -366,9 +418,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 273882465362196043}
-  - component: {fileID: 6809563141755422452}
-  - component: {fileID: 2341591539946997299}
+  - component: {fileID: 3234152570066834041}
+  - component: {fileID: 4877904534363481102}
+  - component: {fileID: 6303749520445962630}
   m_Layer: 3
   m_Name: Potion FX
   m_TagString: Untagged
@@ -376,13 +428,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &273882465362196043
+--- !u!4 &3234152570066834041
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6793194807560960356}
+  m_GameObject: {fileID: 5913286007328031045}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0.02}
@@ -391,13 +443,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7961853913851352493}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &6809563141755422452
+--- !u!198 &4877904534363481102
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6793194807560960356}
+  m_GameObject: {fileID: 5913286007328031045}
   serializedVersion: 8
   lengthInSec: 5
   simulationSpeed: 1
@@ -2585,14 +2637,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &2341591539946997299
+--- !u!199 &6303749520445962630
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6793194807560960356}
+  m_GameObject: {fileID: 5913286007328031045}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0

@@ -2,24 +2,22 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The rare ingredient rack on the counter. Customers stock it, and it slowly regrows every ingredient the
-/// shop has been given, so a spilled or wasted ingredient never blocks a recipe.
+/// The rare ingredient rack on the counter. It holds exactly what customers gave and what the player brought back
+/// from the worlds behind the portal. Nothing grows here.
 /// </summary>
 public sealed class IngredientRack : MonoBehaviour
 {
     [Tooltip("One prefab per rare ingredient. Each carries its species on its Petal component.")]
     [SerializeField] private Petal[] ingredients;
-    [SerializeField, Min(1f)] private float regrowSeconds = 80f;
-    [SerializeField, Min(1)] private int regrowUpTo = 4;
     [SerializeField, Min(1)] private int slotsPerRow = 6;
     [SerializeField] private Vector2 spacing = new Vector2(.2f, .2f);
     [SerializeField] private Material traySurface;
 
     private IngredientRackSlot[] slots;
     private GameObject riser;
-    private float nextGrowth;
 
     public static IngredientRack Instance { get; private set; }
+    internal Petal PrefabOf(string species) => System.Array.Find(ingredients, ingredient => ingredient.RareSpecies == species);
 
     private void Awake()
     {
@@ -37,7 +35,6 @@ public sealed class IngredientRack : MonoBehaviour
             slots[i].Initialize(ingredients[i], traySurface);
         }
         BuildRiser();
-        nextGrowth = Time.time + regrowSeconds;
         ShopProgress.Changed += Refresh;
         Refresh();
     }
@@ -46,21 +43,6 @@ public sealed class IngredientRack : MonoBehaviour
     {
         ShopProgress.Changed -= Refresh;
         if (Instance == this) Instance = null;
-    }
-
-    private void Update()
-    {
-        if (Time.time < nextGrowth) return;
-        nextGrowth = Time.time + EnchantmentCatalog.Tune(EnchantmentCatalog.Rack, regrowSeconds, .5f);
-        GrowAll();
-    }
-
-    internal void GrowAll()
-    {
-        int limit = ShopProgress.Has(EnchantmentCatalog.Rack) ? regrowUpTo * 2 : regrowUpTo;
-        foreach (Petal ingredient in ingredients)
-            if (ShopProgress.KnowsRare(ingredient.RareSpecies) && ShopProgress.RareStock(ingredient.RareSpecies) < limit)
-                ShopProgress.ChangeRareStock(ingredient.RareSpecies, 1);
     }
 
     private void Refresh()
@@ -106,20 +88,8 @@ public sealed class IngredientRackSlot : MonoBehaviour, IInteractable
         dish.transform.localPosition = Vector3.up * .012f;
         if (surface != null) dish.GetComponent<Renderer>().sharedMaterial = surface;
 
-        display = new GameObject("Display");
-        display.transform.SetParent(transform, false);
+        display = IngredientDisplay.Build(prefab, transform);
         display.transform.localPosition = Vector3.up * .055f;
-        foreach (MeshFilter source in prefab.GetComponentsInChildren<MeshFilter>(true))
-        {
-            var part = new GameObject(source.name, typeof(MeshFilter), typeof(MeshRenderer));
-            part.transform.SetParent(display.transform, false);
-            Matrix4x4 local = Matrix4x4.TRS(-prefab.transform.position, Quaternion.identity, Vector3.one) * source.transform.localToWorldMatrix;
-            part.transform.localPosition = local.GetColumn(3);
-            part.transform.localRotation = source.transform.rotation;
-            part.transform.localScale = source.transform.lossyScale;
-            part.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
-            part.GetComponent<MeshRenderer>().sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
-        }
 
         label = new GameObject("Label").AddComponent<TextMeshPro>();
         label.transform.SetParent(transform, false);
@@ -148,11 +118,13 @@ public sealed class IngredientRackSlot : MonoBehaviour, IInteractable
     {
         if (ShopProgress.RareStock(prefab.RareSpecies) <= 0)
         {
-            ShopHud.Toast($"{RareIngredients.DisplayName(prefab.RareSpecies)} is still growing back.");
+            WorldInfo world = WorldCatalog.WorldOf(prefab.RareSpecies);
+            ShopHud.Toast($"No {RareIngredients.DisplayName(prefab.RareSpecies)} left. It grows in the {world.Name}, through the portal.");
             return;
         }
 
         ShopProgress.ChangeRareStock(prefab.RareSpecies, -1);
+        PlaytestLog.Event("Station", $"Rare ingredient rack: {RareIngredients.DisplayName(prefab.RareSpecies)}");
         Petal taken = Instantiate(prefab, display.transform.position + Vector3.up * .05f, prefab.transform.rotation);
         PlayerEffects.Instance?.Interaction.TryPickupFromStation(taken.GetComponent<Rigidbody>());
     }

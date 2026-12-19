@@ -73,6 +73,84 @@ public class PotionRecipeBook : ScriptableObject
         return ingredients.Count == 0 ? "No ingredients recorded." : string.Join("\n", ingredients);
     }
 
+    /// <summary>What is in a cauldron, in the words the Potiondex uses.</summary>
+    internal static string DescribeContents(Cauldron cauldron)
+    {
+        List<string> parts = new List<string>();
+        foreach (LiquidIngredient liquid in Enum.GetValues(typeof(LiquidIngredient)))
+            if (cauldron.GetLiquidAmount(liquid) > 0f) parts.Add($"{cauldron.GetLiquidAmount(liquid):0.#}x {liquid}");
+        foreach (Cauldron.AdditionalIngredientContent item in cauldron.AdditionalIngredients)
+            if (item != null && item.amount > 0) parts.Add($"{item.amount}x {item.displayName}");
+        if (parts.Count == 0) return "an empty cauldron";
+        parts.Add(cauldron.IsBoiled ? "boiled" : "not boiled");
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>Tells the player how a failed brew differs from the nearest open formula, when it is a near miss.</summary>
+    internal string DescribeMismatch(Cauldron cauldron)
+    {
+        const int nearMiss = 2;
+        if (cauldron.CurrentLiquidAmount <= 0f && cauldron.AdditionalIngredients.Count == 0)
+            return "There is nothing in there to turn into a potion.";
+
+        PotionRecipe nearest = null;
+        List<string> fewest = null;
+        foreach (PotionRecipe recipe in recipes)
+        {
+            if (recipe == null || !PotiondexGraph.IsAvailable(PotiondexGraph.FindByRecipe(recipe.potionName))) continue;
+            List<string> differences = Differences(recipe, cauldron);
+            if (fewest != null && differences.Count >= fewest.Count) continue;
+            nearest = recipe;
+            fewest = differences;
+        }
+        return nearest != null && fewest.Count <= nearMiss
+            ? $"Nearly {nearest.potionName}. {string.Join(" ", fewest)}"
+            : "The spell finds no formula in there. The chalkboard shows what a cauldron holds.";
+    }
+
+    private static List<string> Differences(PotionRecipe recipe, Cauldron cauldron)
+    {
+        List<string> differences = new List<string>();
+        foreach (LiquidIngredient liquid in Enum.GetValues(typeof(LiquidIngredient)))
+        {
+            float wanted = 0f;
+            foreach (LiquidRequirement requirement in recipe.liquids)
+                if (requirement != null && requirement.ingredient == liquid) wanted += requirement.amount;
+            float held = cauldron.GetLiquidAmount(liquid);
+            if (!Mathf.Approximately(held, wanted))
+                differences.Add(held < wanted ? $"It needs more {liquid.ToString().ToLowerInvariant()}." : $"There is too much {liquid.ToString().ToLowerInvariant()}.");
+        }
+
+        Dictionary<string, int> expected = new Dictionary<string, int>();
+        foreach (PetalRequirement petal in recipe.petals)
+            if (petal != null) AddExpectedIngredient(expected, Petal.GetCauldronIngredientId(petal.type, petal.state), petal.amount);
+        foreach (AdditionalIngredientRequirement item in recipe.additionalIngredients)
+            if (item != null) AddExpectedIngredient(expected, item.ingredientId, item.amount);
+        foreach (Cauldron.AdditionalIngredientContent item in cauldron.AdditionalIngredients)
+        {
+            if (item == null || item.amount <= 0) continue;
+            expected.TryGetValue(item.ingredientId, out int wanted);
+            expected.Remove(item.ingredientId);
+            if (item.amount > wanted) differences.Add($"{item.amount - wanted} {item.displayName} too many.");
+            else if (item.amount < wanted) differences.Add($"It needs {wanted - item.amount} more {item.displayName}.");
+        }
+        foreach (KeyValuePair<string, int> missing in expected)
+            differences.Add($"It needs {missing.Value} {ReadableIngredient(missing.Key)}.");
+
+        if (recipe.requiresBoiled != cauldron.IsBoiled)
+            differences.Add(recipe.requiresBoiled ? "It has not been boiled." : "It should not be boiled.");
+        return differences;
+    }
+
+    private static string ReadableIngredient(string id)
+    {
+        // Petal IDs look like petal:WhiteDaisy:Dried.
+        string[] parts = id.Split(':');
+        return parts.Length == 3 && parts[0] == "petal" && Enum.TryParse(parts[1], out PetalType type)
+            ? $"{parts[2].ToLowerInvariant()} {GetFlowerName(type)}"
+            : Readable(id);
+    }
+
     private static string GetFlowerName(PetalType type) => type switch
     {
         PetalType.WhiteDaisy => "white daisy",

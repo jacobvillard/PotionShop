@@ -29,6 +29,24 @@ If you switch assistants mid-task, share the goal, relevant scene or prefab, cur
 3. For a held Rigidbody or station lock, check both the normal release and an interrupted route. Include pickup/drop, collider and Rigidbody restoration, trigger exit and cancellation as applicable.
 4. Use Unity to edit serialized objects. Commit their metadata alongside additions and moves. Review the diff for scene overrides and accidental changes to unrelated objects.
 
+## Play tests and logs
+
+Every play session writes a log, in the Editor and in builds. In the Editor the files are in `PlaytestLogs` beside `Assets`, and git ignores them. In a build they are in `PlaytestLogs` under `Application.persistentDataPath`. Each has a time line of what the player did and a summary: how long brews took, quiet stretches, unused stations, frame rate and errors. The newest 40 are kept. To log something new, call `PlaytestLog.Event(kind, detail)`.
+
+**Tools > Potion Shop** has the automated play tests:
+
+| Item | What it does |
+| --- | --- |
+| Run Automated Playtest (whole game) | Plays a new game through the real stations, customers and portal, at eight times speed |
+| Run Automated Playtest (first 30 minutes) | The same, for the opening |
+| Run Automated Playtest (worlds only) | Visits every world twice with every formula open |
+| Record Station Clips | Films the lesson clips again |
+| Open Playtest Logs | Opens the folder |
+
+They start from an empty save, then put yours back when Play Mode stops. Until then it is in `Library/PlaytestSaveBackup.json`. The automated player moves straight between stations in the shop and calls them directly, so it cannot tell you whether something is hard to aim at, hard to find or dull. Have a person check those.
+
+Play Mode keeps static values between sessions in this project. Reset them when a session starts.
+
 ## Verify changes
 
 | Change | Check in Unity |
@@ -37,7 +55,7 @@ If you switch assistants mid-task, share the goal, relevant scene or prefab, cur
 | Recipe or progression | Start in Scene and use Health as the smoke test. Gather 1 water, 1 honey and 2 dried rose petals, boil the mixture and use the staff on the cauldron. Expect the Health prefab to spawn and the cauldron to disappear. Check K for Health and newly available formulas. As a negative case, omit a petal and confirm the staff leaves the cauldron. Use a clean test profile when checking first-time reveals. |
 | Oven or another station | Verify attach, processing, finish and retrieval. For the oven, check tray orientation, the popup and both skill-check outcomes. For the sink and essence extractor, check the lock while active and release afterwards. |
 | Mortar | Stage three rose petals in Scene. Leave before the last hit and check that the ingredients return to the pad. Finish a grind while watching and check that a single bowl can be collected. Repeat and press Escape during the transfer. Check immediate movement, return for the bowl and drop it into the cauldron. Expect one `ingredient:rose:dust` dose. Check that staging is blocked during the transfer and until collection. |
-| Customers, potions or enchantments | Run `ShopContentTests`. In Play Mode, read the will, wait for a customer, offer a wrong potion and then the right one. Check the renown and the rack, take an ingredient, and start a new game to check that it all resets. |
+| Customers, potions or enchantments | Run `ShopContentTests`. In Play Mode, read the will, wait for a customer, offer a wrong potion and then the right one. Check the renown and the rack, take an ingredient, and start a new game to check that it all resets. Run the automated play test after changing a recipe, a gift, a requirement or a station. |
 | Formula text | Open Unity's Test Runner, select EditMode and run [PotionRecipeBookTests](../Assets/Tests/Editor/PotionRecipeBookTests.cs). These cover ingredient formatting and missing or empty formula data. Use the shop smoke test for matching and discovery. |
 
 With a locally installed Unity CLI, run `unity status` from the repository to check whether the intended Editor is connected. Use the Editor Console and Test Runner for compilation and tests. Record the scene, steps and observed result for Play Mode checks. Saved Potiondex progress, settings and prop transforms can affect repeat runs.

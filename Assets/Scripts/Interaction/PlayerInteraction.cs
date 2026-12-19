@@ -177,6 +177,15 @@ public class PlayerInteraction : MonoBehaviour
         Destroy(target);
     }
 
+    /// <summary>Shifts the held object when the player is moved somewhere else in one step.</summary>
+    internal void MoveHeld(Vector3 offset)
+    {
+        if (heldRigidbody == null) return;
+        heldRigidbody.transform.position += offset;
+        heldRigidbody.position = heldRigidbody.transform.position;
+        heldRigidbody.linearVelocity = Vector3.zero;
+    }
+
     private Customer FindAimedCustomer()
     {
         Ray aim = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
@@ -210,6 +219,10 @@ public class PlayerInteraction : MonoBehaviour
         {
             return;
         }
+
+        // The first touch of a station explains it instead of using it.
+        if (StationMarker.TryTeach(hit.collider))
+            return;
 
         // Get both BEFORE interacting.
         IInteractable interactable =
@@ -441,6 +454,8 @@ public class PlayerInteraction : MonoBehaviour
             );
         }
     }
+
+    internal void Drop() => DropObject();
 
     private void DropObject()
     {

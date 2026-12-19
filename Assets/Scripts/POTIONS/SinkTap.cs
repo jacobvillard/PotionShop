@@ -43,6 +43,13 @@ public class SinkTap : MonoBehaviour, IInteractable
             gameObject, runningWaterSfx, runningWaterVolume);
     }
 
+    private void Update()
+    {
+        // The Attentive Tap enchantment fills whatever locks into the sink.
+        if (!IsRunning && sink != null && sink.HasLockedObject && ShopProgress.Has(EnchantmentCatalog.AutoTap))
+            Use();
+    }
+
     public void Use()
     {
         // Cannot manually switch it off once filling begins.
@@ -57,6 +64,7 @@ public class SinkTap : MonoBehaviour, IInteractable
         if (!target.CanReceiveLiquid(liquidType))
             return;
 
+        PlaytestLog.Event("Station", $"Sink: {liquidType}");
         fillRoutine = StartCoroutine(FillSequence());
     }
 
@@ -93,7 +101,7 @@ public class SinkTap : MonoBehaviour, IInteractable
 
             target.AddLiquid(
                 liquidType,
-                fillRate * Time.deltaTime
+                EnchantmentCatalog.Tune(EnchantmentCatalog.Pouring, fillRate, 2f) * Time.deltaTime
             );
 
             yield return null;

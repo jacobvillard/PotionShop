@@ -88,6 +88,7 @@ public class DripDispenser : MonoBehaviour, IInteractable
         Debug.Log($"DripDispenser: Found valid cauldron for ingredient {jar.Ingredient}.");
 
         SetStreamMaterial(jar.Ingredient);
+        PlaytestLog.Event("Station", $"Dispenser: {jar.Ingredient}");
         dispensingRoutine = StartCoroutine(Dispense(jar, cauldron));
     }
 
@@ -121,7 +122,7 @@ public class DripDispenser : MonoBehaviour, IInteractable
                 break;
 
             float amountThisFrame = Mathf.Min(
-                fillRate * Time.deltaTime,
+                EnchantmentCatalog.Tune(EnchantmentCatalog.Pouring, fillRate, 2f) * Time.deltaTime,
                 amountToDispense - dispensedAmount
             );
 

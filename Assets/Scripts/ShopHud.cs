@@ -18,6 +18,7 @@ public sealed class ShopHud : MonoBehaviour
     private readonly Queue<string> toasts = new Queue<string>();
     private readonly StringBuilder builder = new StringBuilder();
     private float speechEnd, toastEnd, blinkStart = -10f;
+    private float fade, fadeTarget, fadeSpeed = 1f;
 
     private const float BlinkSeconds = 2.4f;
 
@@ -45,6 +46,14 @@ public sealed class ShopHud : MonoBehaviour
     public static void Blink()
     {
         if (instance != null) instance.blinkStart = Time.time;
+    }
+
+    /// <summary>Covers or uncovers the whole screen, for stepping through a portal.</summary>
+    internal static void Fade(float target, float seconds)
+    {
+        if (instance == null) return;
+        instance.fadeTarget = target;
+        instance.fadeSpeed = 1f / Mathf.Max(.01f, seconds);
     }
 
     private void Awake()
@@ -111,7 +120,8 @@ public sealed class ShopHud : MonoBehaviour
         toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, Time.time < toastEnd ? 1f : 0f, Time.deltaTime * 5f);
 
         float blink = (Time.time - blinkStart) / BlinkSeconds;
-        shade.color = new Color(.02f, .01f, .06f, blink is > 0f and < 1f ? Mathf.Sin(blink * Mathf.PI) : 0f);
+        fade = Mathf.MoveTowards(fade, fadeTarget, Time.deltaTime * fadeSpeed);
+        shade.color = new Color(.02f, .01f, .06f, Mathf.Max(fade, blink is > 0f and < 1f ? Mathf.Sin(blink * Mathf.PI) : 0f));
         effects.text = DescribeEffects();
         hint.text = DescribeHint();
     }

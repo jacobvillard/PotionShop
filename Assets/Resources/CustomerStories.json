@@ -30,7 +30,7 @@
           "journal": "Aldrice beat a scarecrow and volunteered to haul a cart two miles. He is still frightened. He went anyway."
         },
         {
-          "potion": "Dash", "gift": "frostroot", "amount": 3,
+          "potion": "Dash", "gift": "frostroot", "amount": 4,
           "greeting": "No time for the armour joke. There are wolves on the north road and a family stuck in the mill.",
           "request": "My hand's shaking again. I don't mind it now. I need a Dash potion, because for once I want to get there first.",
           "wrong": "Not this one, friend. I have to be quick. Toward them, this time.",
@@ -45,7 +45,7 @@
       "bio": "A herbalist's apprentice who apologises to doors.",
       "visits": [
         {
-          "potion": "Speed", "gift": "swiftmint", "amount": 3,
+          "potion": "Speed", "gift": "swiftmint", "amount": 4,
           "greeting": "Sorry! Is it all right if I come in? I'm already in. Sorry.",
           "request": "I overslept, and my master's stall opens in ten minutes, and it's eleven minutes away. Is there a Speed potion?",
           "wrong": "Oh, I'm sorry, I don't think this is the one. It's probably my fault. I mumble.",
@@ -53,7 +53,7 @@
           "journal": "Wynne apologised to me, the doormat and the door. She left at a remarkable pace."
         },
         {
-          "potion": "Jump", "gift": "cloudmoss", "amount": 3,
+          "potion": "Jump", "gift": "cloudmoss", "amount": 2,
           "greeting": "Hello! Sorry. I only said sorry once that time, did you notice?",
           "request": "I'm minding the rooftop garden, and the top beds are meant for someone taller. Could I have a Jump potion?",
           "wrong": "That's lovely, but I'd still be short. Sorry. No, not sorry. It just isn't a Jump potion.",
@@ -84,7 +84,7 @@
       "bio": "A lamplighter with nine hundred lamps and an opinion on each.",
       "visits": [
         {
-          "potion": "Antidote", "gift": "moonflower", "amount": 4,
+          "potion": "Antidote", "gift": "moonflower", "amount": 5,
           "greeting": "So you're the one with the keys now. You've got Alderwick's chin. Bad luck.",
           "request": "Fifty years of lamp soot, and it's finally arguing back. I'll take an Antidote before I cough out a wick.",
           "wrong": "I'm old, not adventurous. That's not an Antidote.",
@@ -92,7 +92,7 @@
           "journal": "The lamplighter knew Uncle Alderwick. They say I have his chin and that it isn't a compliment."
         },
         {
-          "potion": "Rejuvenation", "gift": "mirror-orchid", "amount": 4,
+          "potion": "Rejuvenation", "gift": "mirror-orchid", "amount": 3,
           "greeting": "Nine hundred lamps and two knees. You see the problem.",
           "request": "Alderwick and I used to race up the hill, and I always won. I'd like to win it once more. Rejuvenation, if you please.",
           "wrong": "My knees have read the label and they object.",
@@ -108,7 +108,7 @@
           "journal": "Pip is sitting up tonight to catch an oil thief. They took a spare blanket. I didn't ask why."
         },
         {
-          "potion": "Frost", "gift": "starbloom", "amount": 3,
+          "potion": "Frost", "gift": "starbloom", "amount": 2,
           "greeting": "Found my thief. Nine years old and freezing. She was burning the oil to keep warm.",
           "request": "She's my apprentice now. Burned her hand on a housing on her first night, so I want Frost to cool the lot of them before she touches another.",
           "wrong": "She'd like the colour, but it's Frost I'm after.",

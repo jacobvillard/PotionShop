@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-/// <summary>Ingredients that only customers bring. IDs match the PotionRecipeBook.</summary>
+/// <summary>Ingredients that customers give and the portal worlds grow. IDs match the PotionRecipeBook.</summary>
 public static class RareIngredients
 {
     public static readonly string[] All =

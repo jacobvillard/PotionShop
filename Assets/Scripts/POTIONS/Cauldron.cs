@@ -120,13 +120,8 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
     private EssenceCauldronSlot lockedEssenceSlot;
     private bool wasKinematicBeforeFilling;
 
-    private Vector3 shelfPosition;
-    private Quaternion shelfRotation;
-
     private void Awake()
     {
-        shelfPosition = transform.position;
-        shelfRotation = transform.rotation;
         if (rb == null)
             rb = GetComponent<Rigidbody>();
 
@@ -737,7 +732,10 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
     {
         if (recipeBook == null || !recipeBook.TryGetMatchingRecipe(this, out PotionRecipe recipe))
         {
-            Debug.Log($"[{name}] Staff blast found no exact potion recipe match.", this);
+            string contents = PotionRecipeBook.DescribeContents(this);
+            PlaytestLog.Event("No match", contents);
+            ShopHud.Toast(recipeBook != null ? recipeBook.DescribeMismatch(this) : "Nothing happens.");
+            Debug.Log($"[{name}] Staff blast found no exact potion recipe match for {contents}.", this);
             return;
         }
 
@@ -745,8 +743,8 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
         SfxAudio.PlayAt(potionConversionSfx, transform.position, potionConversionSfxVolume);
         GameObject bottled = Instantiate(recipe.potionPrefab, transform.position, transform.rotation, currentParent);
         bottled.AddComponent<ShelfPotion>().Initialize(recipe.potionName, recipe.potionPrefab.transform.rotation);
+        PlaytestLog.Event("Brewed", recipe.potionName);
         PotiondexProgress.MarkBrewed(recipe.potionName);
-        CauldronSupply.Instance?.ReturnLater(shelfPosition, shelfRotation, transform.lossyScale, originalParent);
         Destroy(gameObject);
     }
 }

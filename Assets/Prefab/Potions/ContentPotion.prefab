@@ -214,6 +214,7 @@ GameObject:
   - component: {fileID: 6565997494702518502}
   - component: {fileID: 3590542103401392215}
   - component: {fileID: 2211294927784129757}
+  - component: {fileID: 5508088141027915280}
   m_Layer: 3
   m_Name: ContentPotion
   m_TagString: Untagged
@@ -236,7 +237,7 @@ Transform:
   m_Children:
   - {fileID: 1283972806728926282}
   - {fileID: 2342819977769351055}
-  - {fileID: 6231256057422060688}
+  - {fileID: 5401388854964255639}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7580630229140880957
@@ -358,7 +359,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PotionBottle
   recipeName: Content
---- !u!1 &8285417653827247721
+--- !u!114 &5508088141027915280
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5709112046209051696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf451f8d1daf85f489cfa6874bfa26e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PotionMotion
+  style: 15
+  roamRadius: 0.6
+  runSpeed: 0.55
+  hopSpeed: 2.1
+  leftLeg: {fileID: 0}
+  rightLeg: {fileID: 0}
+  legLength: 0.075
+--- !u!1 &7160438942454115330
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -366,9 +386,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6231256057422060688}
-  - component: {fileID: 3516132763584687288}
-  - component: {fileID: 2053739675981153862}
+  - component: {fileID: 5401388854964255639}
+  - component: {fileID: 3298215102383381871}
+  - component: {fileID: 6072070997935858746}
   m_Layer: 3
   m_Name: Potion FX
   m_TagString: Untagged
@@ -376,13 +396,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6231256057422060688
+--- !u!4 &5401388854964255639
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8285417653827247721}
+  m_GameObject: {fileID: 7160438942454115330}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0.02}
@@ -391,13 +411,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7961853913851352493}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &3516132763584687288
+--- !u!198 &3298215102383381871
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8285417653827247721}
+  m_GameObject: {fileID: 7160438942454115330}
   serializedVersion: 8
   lengthInSec: 5
   simulationSpeed: 1
@@ -2585,14 +2605,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &2053739675981153862
+--- !u!199 &6072070997935858746
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8285417653827247721}
+  m_GameObject: {fileID: 7160438942454115330}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0

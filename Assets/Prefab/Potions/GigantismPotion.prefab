@@ -214,6 +214,7 @@ GameObject:
   - component: {fileID: 6565997494702518502}
   - component: {fileID: 3590542103401392215}
   - component: {fileID: 5698232144932388977}
+  - component: {fileID: 8766214715595774657}
   m_Layer: 3
   m_Name: GigantismPotion
   m_TagString: Untagged
@@ -236,7 +237,8 @@ Transform:
   m_Children:
   - {fileID: 1283972806728926282}
   - {fileID: 2342819977769351055}
-  - {fileID: 6306350080799743669}
+  - {fileID: 983287503576642856}
+  - {fileID: 7704147304781303499}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7580630229140880957
@@ -358,7 +360,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PotionBottle
   recipeName: Gigantism
---- !u!1 &7636914116279495818
+--- !u!114 &8766214715595774657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5709112046209051696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 298da742c8f397e49b3e9440cb4248bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PotionCharm
+  style: 11
+  liquid: {fileID: 7642171243381882240}
+  shell: []
+  parts: []
+  masks: []
+  lamp: {fileID: 0}
+  colour: {r: 1, g: 0.88235295, b: 0.6039216, a: 1}
+--- !u!1 &7956859835891733899
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -366,9 +387,40 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6306350080799743669}
-  - component: {fileID: 6681199579321283007}
-  - component: {fileID: 2064549519314633550}
+  - component: {fileID: 7704147304781303499}
+  m_Layer: 3
+  m_Name: Charm
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7704147304781303499
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7956859835891733899}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7961853913851352493}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8520113206150181223
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 983287503576642856}
+  - component: {fileID: 4633395517344123083}
+  - component: {fileID: 4367205271274877376}
   m_Layer: 3
   m_Name: Potion FX
   m_TagString: Untagged
@@ -376,13 +428,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6306350080799743669
+--- !u!4 &983287503576642856
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7636914116279495818}
+  m_GameObject: {fileID: 8520113206150181223}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0.02}
@@ -391,13 +443,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7961853913851352493}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &6681199579321283007
+--- !u!198 &4633395517344123083
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7636914116279495818}
+  m_GameObject: {fileID: 8520113206150181223}
   serializedVersion: 8
   lengthInSec: 5
   simulationSpeed: 1
@@ -2585,14 +2637,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &2064549519314633550
+--- !u!199 &4367205271274877376
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7636914116279495818}
+  m_GameObject: {fileID: 8520113206150181223}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0

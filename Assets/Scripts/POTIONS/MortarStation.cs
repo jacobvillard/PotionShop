@@ -390,6 +390,9 @@ public class MortarStation : MonoBehaviour, IInteractable
 
     private void Update()
     {
+        if (GrindsItself)
+            GrindByItself(Time.deltaTime);
+
         if (!isActive || Time.frameCount == enteredFrame)
             return;
 
@@ -400,13 +403,35 @@ public class MortarStation : MonoBehaviour, IInteractable
         }
 
         Mouse mouse = Mouse.current;
-        if (mouse == null || IsCrushComplete)
+        if (mouse == null || IsCrushComplete || GrindsItself)
             return;
 
         if (IsReadyToCrush && pestlePivot != null && pestleTip != null)
             UpdatePestle(mouse, Time.unscaledDeltaTime);
         else
             UpdateIngredientDrag(mouse);
+    }
+
+    /// <summary>True while the Tireless Pestle enchantment is working through a loaded bowl.</summary>
+    private bool GrindsItself => IsReadyToCrush && pestlePivot != null && pestleTip != null &&
+        ShopProgress.Has(EnchantmentCatalog.AutoMortar);
+
+#if UNITY_EDITOR
+    // The automated playtest has no mouse to drag with.
+    internal Vector3 StagingSpot => stagingPad.bounds.center + Vector3.up * .06f;
+    internal void LoadStaged()
+    {
+        foreach (Ingredient ingredient in ingredients) ingredient.Loaded = true;
+        ArrangeIngredients();
+    }
+#endif
+
+    internal void GrindByItself(float deltaTime)
+    {
+        sustainedGrindTime += deltaTime;
+        displayedGrindSpeed = Mathf.MoveTowards(displayedGrindSpeed, pestleSpinSpeed * .6f, pestleSpinAcceleration * deltaTime);
+        displayedGrindAngle = Mathf.Repeat(displayedGrindAngle + displayedGrindSpeed * deltaTime, 360f);
+        AdvanceSmash(deltaTime);
     }
 
     private void UpdatePestle(Mouse mouse, float deltaTime)
@@ -537,6 +562,7 @@ public class MortarStation : MonoBehaviour, IInteractable
     private void CommitOutput()
     {
         Ingredient batch = ingredients[0];
+        PlaytestLog.Event("Station", $"Mortar: {batch.DustName}");
         Mesh bowlMesh = receivingBowlModel.GetComponent<MeshFilter>().sharedMesh;
         var bowl = new GameObject(batch.DustName, typeof(MeshFilter), typeof(MeshRenderer),
             typeof(Rigidbody), typeof(MeshCollider), typeof(MortarDust));
@@ -572,6 +598,7 @@ public class MortarStation : MonoBehaviour, IInteractable
         foreach (Ingredient ingredient in ingredients)
             Destroy(ingredient.Body.gameObject);
         ingredients.Clear();
+        ResetGrinding();
         SetPestleLift(0f);
     }
 
@@ -1079,10 +1106,14 @@ public class MortarStation : MonoBehaviour, IInteractable
 
         lastExitFrame = Time.frameCount;
         draggedIngredient = null;
-        ResetGrinding();
-        SetPestleLift(0f);
-        if (!IsCrushComplete)
-            ResetCrushing();
+        // An enchanted pestle carries on with a loaded bowl after the player steps away.
+        if (!GrindsItself)
+        {
+            ResetGrinding();
+            SetPestleLift(0f);
+            if (!IsCrushComplete)
+                ResetCrushing();
+        }
 
         if (cameraTransform != null)
         {

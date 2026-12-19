@@ -42,6 +42,8 @@ public class TempOven : MonoBehaviour, IInteractable
 
     private readonly List<Petal> cookingPetals = new();
 
+    private const float SelfCheckDelay = 3f;
+    private float selfCheckTime;
     private OvenState state;
     private Tray tray;
     private Rigidbody trayRigidbody;
@@ -164,7 +166,16 @@ public class TempOven : MonoBehaviour, IInteractable
         }
 
         if (remainingCookTime <= 0f)
+        {
             FinishCooking();
+            return;
+        }
+
+        if (Time.time >= selfCheckTime && ShopProgress.Has(EnchantmentCatalog.AutoOven))
+        {
+            selfCheckTime = float.PositiveInfinity;
+            ReduceCookTime();
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -237,6 +248,7 @@ public class TempOven : MonoBehaviour, IInteractable
         }
 
         state = OvenState.Cooking;
+        selfCheckTime = Time.time + SelfCheckDelay;
 
         // Immediately display the initial countdown.
         EmitTimer();
@@ -257,6 +269,7 @@ public class TempOven : MonoBehaviour, IInteractable
             ReturnTrayToPlayer();
     }
 
+    /// <summary>One timing check passed without the player, for the Watchful Oven enchantment.</summary>
     private void ReduceCookTime()
     {
         float reduction = Mathf.Min(
@@ -304,9 +317,10 @@ public class TempOven : MonoBehaviour, IInteractable
         if (state != OvenState.Cooking)
             return;
 
+        PlaytestLog.Event("Check", success ? "Passed" : "Missed");
         float timeDelta = success
             ? -Mathf.Min(timeReductionPerInteraction, remainingCookTime)
-            : EnchantmentCatalog.Tune(EnchantmentCatalog.SteadyHand, failedSkillCheckTimeIncrease, .5f);
+            : failedSkillCheckTimeIncrease;
 
         remainingCookTime = Mathf.Max(0f, remainingCookTime + timeDelta);
         spinBoostEndTime = Time.time + interactionSpinBoostDuration;
@@ -341,6 +355,7 @@ public class TempOven : MonoBehaviour, IInteractable
         }
 
         state = OvenState.Finished;
+        PlaytestLog.Event("Station", $"Oven: {cookingPetals.Count} cooked");
 
         skillCheckUi?.Close();
 

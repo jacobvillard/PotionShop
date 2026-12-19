@@ -11,6 +11,7 @@ public static class PotiondexProgress
     private static readonly HashSet<string> Revealed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> TestReveal = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static bool loaded;
+    internal static readonly string[] SaveKeys = { SaveKey, SeenKey };
     public static event Action Changed;
 
     public static bool HasBrewed(string recipeName)
@@ -45,6 +46,9 @@ public static class PotiondexProgress
     public static void RequestTestReveal(string recipeName) { if (!string.IsNullOrWhiteSpace(recipeName)) { TestReveal.Add(recipeName); Changed?.Invoke(); } }
     public static bool IsTestRevealRequested(string recipeName) => TestReveal.Contains(recipeName);
     public static void CompleteTestReveal(string recipeName) => TestReveal.Remove(recipeName);
+
+    /// <summary>Reads the saved keys again after something else wrote them.</summary>
+    internal static void Reload() { loaded = false; Brewed.Clear(); Revealed.Clear(); Load(); Changed?.Invoke(); }
 
     private static void Load()
     {

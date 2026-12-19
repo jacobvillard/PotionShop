@@ -22,10 +22,9 @@ public static class PotiondexGraph
     public static Entry FindByRecipe(string recipe) =>
         Entries.Values.FirstOrDefault(entry => string.Equals(entry.Recipe, recipe, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>A formula is open once its prerequisites are brewed and any ward over its section is applied.</summary>
+    /// <summary>A formula is open once every formula leading into it is brewed. Nothing else gates it.</summary>
     public static bool IsAvailable(Entry entry) =>
         entry != null && (PotiondexProgress.HasBrewed(entry.Recipe) ||
-            EnchantmentCatalog.IsSectionOpen(entry.Section) &&
             entry.Prerequisites.All(id => PotiondexProgress.HasBrewed(Entries[id].Recipe)));
 
     static PotiondexGraph()

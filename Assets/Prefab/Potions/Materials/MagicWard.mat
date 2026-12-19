@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Fill: 0.62
+    - _Ghost: 0
     - _Glow: 1
     - _Speed: 1
     - _WobbleX: 0

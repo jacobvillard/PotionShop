@@ -44,6 +44,16 @@ public class PlantPetal : MonoBehaviour, IInteractable
             return;
         }
 
+        Harvest();
+        // The Sweeping Harvest enchantment picks the rest of the garden as well.
+        if (ShopProgress.Has(EnchantmentCatalog.AutoHarvest))
+            foreach (PlantPetal plant in FindObjectsByType<PlantPetal>())
+                if (plant.isHarvestable) plant.Harvest();
+    }
+
+    private void Harvest()
+    {
+
         if (petalPrefab == null)
         {
             Debug.LogWarning($"[{name}] Cannot harvest a petal because no Petal Prefab is assigned.", this);
@@ -66,6 +76,7 @@ public class PlantPetal : MonoBehaviour, IInteractable
         }
 
         isHarvestable = false;
+        PlaytestLog.Event("Station", $"Garden: {petalPrefab.name}");
         SfxAudio.PlayAt(harvestSfx, transform.position, harvestSfxVolume);
         plantVisual.localScale = Vector3.zero;
 
@@ -93,7 +104,7 @@ public class PlantPetal : MonoBehaviour, IInteractable
         }
 
         float elapsed = 0f;
-        float duration = EnchantmentCatalog.Tune(EnchantmentCatalog.Garden, regrowDuration, 2f / 3f);
+        float duration = EnchantmentCatalog.Tune(EnchantmentCatalog.Garden, regrowDuration, .5f);
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;

@@ -28,7 +28,9 @@ public class PetalDryingBox : MonoBehaviour
         if (!petalsInBox.TryGetValue(petal, out int colliderCount))
         {
             petalsInBox.Add(petal, 1);
-            petal.BeginDrying(this, EnchantmentCatalog.Tune(EnchantmentCatalog.DryingBox, dryingTime, .6f));
+            if (petal.State == PetalState.Fresh)
+                PlaytestLog.Event("Station", $"Drying box: {petal.CauldronIngredientDisplayName}");
+            petal.BeginDrying(this, EnchantmentCatalog.Tune(EnchantmentCatalog.DryingBox, dryingTime, .5f));
             return;
         }
 

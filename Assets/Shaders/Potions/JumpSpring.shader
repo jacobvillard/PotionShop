@@ -8,6 +8,7 @@ Shader "Potions/JumpSpring"
         _Fill ("Fill", Range(0, 1)) = 0.62
         _Glow ("Glow", Range(0, 4)) = 1
         _Speed ("Speed", Range(0, 4)) = 1
+        _Ghost ("Ghost", Range(0, 1)) = 0
         _WobbleX ("Wobble X", Float) = 0
         _WobbleZ ("Wobble Z", Float) = 0
         _BoundsCenter ("Mesh Bounds Center", Vector) = (0, 0, 0.0427, 0)

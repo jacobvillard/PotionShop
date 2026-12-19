@@ -28,7 +28,7 @@ public class EssenceExtractor : MonoBehaviour
     [Tooltip("0.2 means the extraction effect runs at one fifth of its authored speed.")]
     [SerializeField, Range(0.05f, 1f)] private float extractionSpeed = 0.2f;
     [SerializeField, Min(0f)] private float amountConsumedPerExtraction = 0.5f;
-    private float ExtractionAmount => EnchantmentCatalog.Tune(EnchantmentCatalog.DeepJars, amountConsumedPerExtraction, .5f);
+    private float ExtractionAmount => amountConsumedPerExtraction;
     [Header("Sound Effects")]
     [Tooltip("Played once when a correctly aligned extraction successfully adds an essence.")]
     [SerializeField] private AudioClip extractionSuccessSfx;
@@ -59,6 +59,7 @@ public class EssenceExtractor : MonoBehaviour
         DetectNewJar();
 
         UpdateArmedState();
+        SeekTarget();
 
         if (isArmed && !extracting && needle != null && needle.IsAligned)
             TryBeginExtraction();
@@ -88,6 +89,23 @@ public class EssenceExtractor : MonoBehaviour
         hasPendingEssence = true;
         ArmTargetForCurrentJar();
     }
+
+    /// <summary>The Seeking Needle enchantment turns the needle once a jar and a usable cauldron are in place.</summary>
+    private void SeekTarget()
+    {
+        if (!isArmed || extracting || needle == null || needle.IsControlling || needle.IsAligned ||
+            !ShopProgress.Has(EnchantmentCatalog.AutoNeedle))
+            return;
+
+        Cauldron cauldron = cauldronSlot != null ? cauldronSlot.LockedCauldron : null;
+        if (cauldron != null && CanExtractInto(cauldron))
+            needle.SeekTarget(Time.deltaTime);
+    }
+
+    private bool CanExtractInto(Cauldron cauldron) =>
+        cauldron != null && !cauldron.IsBeingFilled && observedJar != null &&
+        observedJar.RemainingAmount + AmountComparisonEpsilon >= ExtractionAmount &&
+        cauldron.GetAdditionalIngredientAmount(EssenceId(pendingLiquid)) == 0;
 
     private void UpdateArmedState()
     {
@@ -131,9 +149,7 @@ public class EssenceExtractor : MonoBehaviour
     private void TryBeginExtraction()
     {
         Cauldron cauldron = cauldronSlot != null ? cauldronSlot.LockedCauldron : null;
-        if (cauldron == null || cauldron.IsBeingFilled || observedJar == null ||
-            observedJar.RemainingAmount + AmountComparisonEpsilon < ExtractionAmount ||
-            cauldron.GetAdditionalIngredientAmount(EssenceId(pendingLiquid)) > 0)
+        if (!CanExtractInto(cauldron))
             return;
 
         StartCoroutine(Extract(cauldron, observedJar, pendingLiquid));
@@ -149,7 +165,7 @@ public class EssenceExtractor : MonoBehaviour
         PlayParticles();
 
         float duration = Mathf.Max(
-            extractionDuration / Mathf.Max(extractionSpeed, 0.05f),
+            EnchantmentCatalog.Tune(EnchantmentCatalog.Extraction, extractionDuration, .5f) / Mathf.Max(extractionSpeed, 0.05f),
             Mathf.Epsilon);
         float elapsed = 0f;
         float consumedAmount = 0f;
@@ -172,6 +188,8 @@ public class EssenceExtractor : MonoBehaviour
 
         bool addedEssence = cauldron != null && jar != null && jar == observedJar &&
             cauldron.TryAddEssence(liquid);
+        if (addedEssence)
+            PlaytestLog.Event("Station", $"Extractor: {liquid} essence");
         if (addedEssence)
             SfxAudio.PlayAt(extractionSuccessSfx, transform.position, extractionSuccessSfxVolume);
 

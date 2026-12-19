@@ -98,6 +98,7 @@ public sealed class Customer : MonoBehaviour, IInteractable
         if (!string.Equals(potion.RecipeName, request.Potion, System.StringComparison.OrdinalIgnoreCase))
         {
             ShopHud.Say(request.Name, $"{request.Wrong} ({request.Potion}, please.)");
+            PlaytestLog.Event("Customer", $"{request.Name} was offered {potion.RecipeName} instead of {request.Potion}");
             return;
         }
 

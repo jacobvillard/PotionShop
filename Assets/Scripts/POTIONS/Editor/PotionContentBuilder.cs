@@ -21,6 +21,7 @@ public static class PotionContentBuilder
         Directory.CreateDirectory(MaterialFolder);
         AssetDatabase.Refresh();
         Material particle = ParticleMaterial();
+        CharmParts.EnsureShadowMaterial();
         foreach (PotionLook look in PotionCatalog.All) BuildPotion(look, particle);
         AssetDatabase.SaveAssets();
         Debug.Log("Potion prefabs rebuilt.");
@@ -56,6 +57,7 @@ public static class PotionContentBuilder
 
             if (!authored) BuildParticles(root.transform, look, particle);
             BuildMotion(root, look);
+            CharmParts.Build(root, look, particle);
             PrefabUtility.SaveAsPrefabAsset(root, path);
         }
         finally
