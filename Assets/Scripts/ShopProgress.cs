@@ -55,7 +55,8 @@ internal static class ShopProgress
         .Concat(EnchantmentCatalog.All.Select(enchantment => enchantment.Key))
         .Concat(CustomerStories.Load().customers.Select(story => StoryPrefix + story.id))
         .Concat(RareIngredients.All.Select(species => StockPrefix + species))
-        .Concat(StationGuide.SaveKeys);
+        .Concat(StationGuide.SaveKeys)
+        .Concat(GhostTable.SaveKeys);
 
     internal static void Clear()
     {

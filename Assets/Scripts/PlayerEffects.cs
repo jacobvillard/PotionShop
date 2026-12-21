@@ -249,15 +249,16 @@ public sealed class PlayerEffects : MonoBehaviour
     {
         bool night = Has(PotionEffect.NightVision), invisible = Has(PotionEffect.Invisibility);
         bool poison = Has(PotionEffect.Poison), confused = Has(PotionEffect.Confusion), phase = Has(PotionEffect.PhaseWalk);
+        bool spirits = Has(PotionEffect.SpiritSight);
 
-        colour.active = night || invisible || poison || phase;
+        colour.active = night || invisible || poison || phase || spirits;
         colour.postExposure.Override(night ? 1.6f : 0f);
-        colour.saturation.Override(invisible || phase ? -60f : poison ? -15f : 0f);
+        colour.saturation.Override(invisible || phase ? -60f : spirits ? -35f : poison ? -15f : 0f);
         colour.colorFilter.Override(night ? new Color(.72f, 1f, .76f) : poison ? new Color(.78f, 1f, .6f)
-            : phase ? new Color(.72f, .95f, 1f) : Color.white);
-        vignette.active = invisible || phase || poison;
+            : phase ? new Color(.72f, .95f, 1f) : spirits ? new Color(.8f, .95f, .98f) : Color.white);
+        vignette.active = invisible || phase || poison || spirits;
         vignette.intensity.Override(invisible ? .42f : .34f);
-        vignette.color.Override(invisible || phase ? new Color(.75f, .88f, .92f) : new Color(.16f, .3f, 0f));
+        vignette.color.Override(invisible || phase ? new Color(.75f, .88f, .92f) : spirits ? new Color(.2f, .45f, .5f) : new Color(.16f, .3f, 0f));
         distortion.active = confused;
         distortion.intensity.Override(Mathf.Sin(Time.time * 1.3f) * .35f);
         aberration.active = confused || phase || Has(PotionEffect.Speed);

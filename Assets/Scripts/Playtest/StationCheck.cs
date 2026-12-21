@@ -29,6 +29,8 @@ internal sealed class StationCheck : MonoBehaviour
         (InputSettings.BackgroundBehavior background, InputSettings.EditorInputBehaviorInPlayMode editor) = (settings.backgroundBehavior, settings.editorInputBehaviorInPlayMode);
         settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        // A keyboard switched off when the Editor lost focus stays off until it is switched back on.
+        if (!Keyboard.current.enabled) InputSystem.EnableDevice(Keyboard.current);
         folder = Path.Combine(PlaytestLog.Folder, "Screens");
         Directory.CreateDirectory(folder);
         ShopProgress.Record(ShopProgress.Will);
@@ -40,6 +42,7 @@ internal sealed class StationCheck : MonoBehaviour
         foreach (StationInfo station in StationGuide.All) yield return Check(station);
 
         yield return Menus();
+        yield return Ghosts();
         PlayerController.Instance.enabled = true;
         settings.backgroundBehavior = background;
         settings.editorInputBehaviorInPlayMode = editor;
@@ -101,6 +104,65 @@ internal sealed class StationCheck : MonoBehaviour
         }
     }
 
+    /// <summary>Drinks Spirit Sight, sits at the ghosts' table with the real E key and plays Bones until two wins.</summary>
+    private IEnumerator Ghosts()
+    {
+        GhostTable table = GhostTable.Instance;
+        if (table == null) { PlaytestLog.Event("Problem", "There is no ghost table"); yield break; }
+        Vector3 seat = table.SeatPosition + Vector3.up * .7f;
+        if (!FindSpot(seat, out Vector3 spot)) { PlaytestLog.Event("Problem", "The ghosts' empty chair cannot be seen from anywhere near it"); yield break; }
+        PlayerController.Instance.enabled = false;
+        PlayerEffects.Instance.MoveTo(spot);
+        yield return null;
+        view.transform.rotation = Quaternion.LookRotation(table.transform.position + Vector3.up * .9f - view.transform.position);
+        yield return new WaitForSecondsRealtime(.5f);
+        yield return Picture("ghosts-1-before");
+        if (GhostTable.IsSeen) PlaytestLog.Event("Problem", "The ghosts show without Spirit Sight");
+
+        PlayerEffects.Instance.TryDrink(PotionCatalog.Find("Spirit Sight"));
+        yield return new WaitForSecondsRealtime(2.5f);
+        yield return Picture("ghosts-2-seen");
+        if (!GhostTable.IsSeen) { PlaytestLog.Event("Problem", "Spirit Sight did not show the ghosts"); yield break; }
+        yield return new WaitForSecondsRealtime(5f);
+        yield return Picture("ghosts-3-talking");
+
+        view.transform.rotation = Quaternion.LookRotation(seat - view.transform.position);
+        yield return new WaitForSecondsRealtime(.3f);
+        yield return Press(Key.E);
+        yield return new WaitForSecondsRealtime(.5f);
+        if (ShopMenus.CurrentRound == null) { PlaytestLog.Event("Problem", "Pressing E on the empty chair did not start Bones"); yield break; }
+        yield return Picture("ghosts-4-table");
+
+        int start = GhostTable.Wins, rounds = 0;
+        while (GhostTable.Wins - start < 2 && rounds < 25)
+        {
+            BonesGame round = ShopMenus.CurrentRound;
+            float until = Time.realtimeSinceStartup + 30f;
+            while (!round.Over && Time.realtimeSinceStartup < until)
+            {
+                if (!ShopMenus.GhostsThrowing && round.Current != null && round.Current.IsPerson)
+                {
+                    // As a person would: the ghosts' hands are on show, so throw until level with the best of them.
+                    int beat = round.Players.Where(hand => !hand.IsPerson && !hand.Broke).Select(hand => hand.Total).DefaultIfEmpty(0).Max();
+                    ShopMenus.PressBones(round.Current.Total < beat ? "Throw" : "Stand");
+                }
+                yield return new WaitForSecondsRealtime(.3f);
+            }
+            yield return new WaitForSecondsRealtime(.5f);
+            rounds++;
+            BonesGame.Player winner = round.Winner;
+            PlaytestLog.Event("Note", $"Bones round {rounds}: " + string.Join(", ", round.Players.Select(hand => $"{hand.Name} {hand.Total}")) + $", winner {(winner == null ? "nobody" : winner.Name)}");
+            if (rounds == 1) yield return Picture("ghosts-5-first-round");
+            if (winner != null && winner.IsPerson && GhostTable.Wins - start == 1) yield return Picture("ghosts-6-first-win");
+            if (GhostTable.Wins - start < 2 && !ShopMenus.PressBones("Again")) { PlaytestLog.Event("Problem", "Another round could not be started"); break; }
+        }
+        if (GhostTable.Wins - start < 2) PlaytestLog.Event("Problem", $"Won only {GhostTable.Wins - start} rounds of Bones in {rounds}");
+        else PlaytestLog.Event("Note", $"Won two rounds of Bones in {rounds}");
+        ShopMenus.PressBones("Leave");
+        yield return new WaitForSecondsRealtime(.5f);
+        if (ShopMenus.IsOpen) PlaytestLog.Event("Problem", "Leave the table did not close Bones");
+    }
+
     /// <summary>A free place to stand with a clear line to the circle.</summary>
     private bool FindSpot(Vector3 target, out Vector3 spot)
     {
@@ -124,11 +186,16 @@ internal sealed class StationCheck : MonoBehaviour
 
     private static IEnumerator Press(Key key)
     {
+        // A busy or background Editor can take several frames to read a queued key, so wait until it has.
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key));
+        float until = Time.realtimeSinceStartup + 1f;
+        while (!Keyboard.current[key].isPressed && Time.realtimeSinceStartup < until) yield return null;
+        if (!Keyboard.current[key].isPressed) PlaytestLog.Event("Note", $"The {key} key never reached the game (keyboard on: {Keyboard.current.enabled})");
         yield return null;
         yield return null;
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
-        yield return null;
+        until = Time.realtimeSinceStartup + 1f;
+        while (Keyboard.current[key].isPressed && Time.realtimeSinceStartup < until) yield return null;
         yield return null;
     }
 

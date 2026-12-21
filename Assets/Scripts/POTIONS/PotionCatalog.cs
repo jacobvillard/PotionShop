@@ -5,7 +5,7 @@ using UnityEngine;
 public enum PotionEffect
 {
     None, Cleanse, Strength, Poison, Speed, Levitation, Jump, FeatherFall, Dash, Teleport, PhaseWalk,
-    Shrink, Grow, Invisibility, NightVision, Clarity, Luck, Confusion, Glow, Sleep
+    Shrink, Grow, Invisibility, NightVision, Clarity, Luck, Confusion, Glow, Sleep, SpiritSight
 }
 
 // Saved in the prefabs by number, so new values go at the end.
@@ -84,7 +84,7 @@ public static class PotionCatalog
         Add("Truth Sight", "TruthSightRays", "8A6A14", "F2C53D", "FFFDE0", PotionFx.Sparkles, PotionMotionStyle.Still, PotionCharmStyle.Eye);
         Add("Dream Sight", "DreamClouds", "5B4B9A", "E3A5D8", "FFF6D6", PotionFx.Mist, PotionMotionStyle.Hover, PotionCharmStyle.Cloud);
         Add("Foresight", "ForesightClock", "14294F", "3C6FC2", "FFD77A", PotionFx.Orbit, PotionMotionStyle.Foretell, PotionCharmStyle.Vision);
-        Add("Spirit Sight", "SpiritWisps", "0E2F3A", "4FC4C0", "DFFFF6", PotionFx.Mist, PotionMotionStyle.Drift, PotionCharmStyle.Spirit);
+        Add("Spirit Sight", "SpiritWisps", "0E2F3A", "4FC4C0", "DFFFF6", PotionFx.Mist, PotionMotionStyle.Drift, PotionCharmStyle.Spirit).Drink(PotionEffect.SpiritSight, 180, "The room is fuller than you thought. Someone at the round table is shaking a cup of bones.");
         Add("Echo Sense", "EchoRings", "101C3A", "2F7FD1", "A6F0FF", PotionFx.Orbit, PotionMotionStyle.Still, PotionCharmStyle.Rings);
 
         // Elemental & Arcane

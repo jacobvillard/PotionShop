@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,7 +18,7 @@ using UnityEngine.Video;
 [DefaultExecutionOrder(100)]
 internal sealed class ShopMenus : MonoBehaviour
 {
-    private enum Page { Closed, Journal, Enchantments, Lesson }
+    private enum Page { Closed, Journal, Enchantments, Lesson, Bones }
     private enum Tab { People, Stations, Places }
 
     private static readonly Color Ink = new Color(.94f, .9f, 1f);
@@ -32,7 +33,11 @@ internal sealed class ShopMenus : MonoBehaviour
     private PlayerInteraction player;
     private PlayerController movement;
     private UncleNote will;
-    private RectTransform journal, journalArea, enchantments, lesson, lessonBody;
+    private RectTransform journal, journalArea, enchantments, lesson, lessonBody, bones, bonesBody;
+    private GhostTable ghostTable;
+    private BonesGame round;
+    private string roundNote;
+    private bool ghostsThrowing;
     private TMP_Text renown;
     private readonly List<Button> tabs = new List<Button>();
     private EnchantmentTree tree;
@@ -91,13 +96,20 @@ internal sealed class ShopMenus : MonoBehaviour
         videoFrame = new RenderTexture(640, 400, 0);
         video.targetTexture = videoFrame;
 
-        foreach (RectTransform panel in new[] { journal, enchantments, lesson }) panel.gameObject.SetActive(false);
+        Image table = PotiondexController.NewImage("Ghost table", journal.parent);
+        bones = table.rectTransform;
+        bones.SetSiblingIndex(lesson.GetSiblingIndex() + 1);
+        bones.sizeDelta = new Vector2(1080, 700);
+        codex.StyleCompanionPanel(table);
+        table.color = solid;
+
+        foreach (RectTransform panel in new[] { journal, enchantments, lesson, bones }) panel.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
     {
         if (instance == this) instance = null;
-        foreach (RectTransform panel in new[] { journal, enchantments, lesson })
+        foreach (RectTransform panel in new[] { journal, enchantments, lesson, bones })
             if (panel != null) Destroy(panel.gameObject);
         if (videoFrame != null) videoFrame.Release();
     }
@@ -134,7 +146,7 @@ internal sealed class ShopMenus : MonoBehaviour
             return;
         }
 
-        if (page == Page.Lesson || page == Page.Closed &&
+        if (page is Page.Lesson or Page.Bones || page == Page.Closed &&
             (pause.IsOpen || pause.HasExternalMenu || MortarStation.IsAnyActive || SkillCheck.BlocksPause ||
              (player != null && player.IsReadingNote)))
             return;
@@ -151,6 +163,8 @@ internal sealed class ShopMenus : MonoBehaviour
         journal.gameObject.SetActive(page == Page.Journal);
         enchantments.gameObject.SetActive(page == Page.Enchantments);
         lesson.gameObject.SetActive(page == Page.Lesson);
+        bones.gameObject.SetActive(page == Page.Bones);
+        if (page != Page.Bones) StopAllCoroutines();
         if (page != Page.Lesson) video.Stop();
 
         if (open != wasOpen)
@@ -304,6 +318,141 @@ internal sealed class ShopMenus : MonoBehaviour
                 ? $"{RareIngredients.DisplayName(species)}  {Quiet}{ShopProgress.RareStock(species)} on the rack</color>"
                 : $"{Quiet}Something you have no formula for yet</color>");
         return text.ToString();
+    }
+
+    // Bones
+
+    internal static void OpenBones(GhostTable table)
+    {
+        if (instance == null || !instance.enabled) return;
+        instance.ghostTable = table;
+        instance.NewRound(table.RulesLine);
+        instance.Show(Page.Bones);
+    }
+
+    /// <summary>The playtest presses the same buttons a person would.</summary>
+    internal static bool PressBones(string caption)
+    {
+        if (instance == null || instance.page != Page.Bones) return false;
+        Button button = instance.bonesBody.GetComponentsInChildren<Button>().FirstOrDefault(candidate => candidate.name == caption && candidate.interactable);
+        if (button == null) return false;
+        button.onClick.Invoke();
+        return true;
+    }
+
+    internal static BonesGame CurrentRound => instance != null && instance.page == Page.Bones ? instance.round : null;
+    internal static bool GhostsThrowing => instance != null && instance.ghostsThrowing;
+
+    private void NewRound(string note)
+    {
+        round = ghostTable.NewRound();
+        roundNote = note;
+        DrawBones();
+        if (round.Current == null || !round.Current.IsPerson) StartCoroutine(GhostTurns());
+    }
+
+    private void DrawBones()
+    {
+        if (bonesBody != null) Destroy(bonesBody.gameObject);
+        bonesBody = PotiondexController.NewRect("Body", bones);
+        PotiondexController.Stretch(bonesBody, 0f);
+        TMP_Text title = Label(bonesBody, "BONES AT THE ROUND TABLE", new Rect(44, -36, 992, 50), 32);
+        title.color = Heading;
+
+        for (int i = 0; i < round.Players.Count; i++)
+        {
+            BonesGame.Player hand = round.Players[i];
+            float y = -104 - i * 86;
+            Color colour = hand.IsPerson ? Ink : Color.Lerp(ghostTable.Ghosts[i].Colour, Color.white, .35f);
+            bool turn = round.Current == hand;
+            TMP_Text name = Label(bonesBody, (turn ? "> " : string.Empty) + hand.Name, new Rect(44, y - 14, 300, 44), 26);
+            name.color = colour;
+            for (int b = 0; b < hand.Bones.Count; b++)
+            {
+                Image bone = PotiondexController.NewImage("Bone", bonesBody);
+                bone.sprite = codex.MenuShape;
+                bone.type = Image.Type.Sliced;
+                bone.color = new Color(.93f, .89f, .8f);
+                Place(bone.rectTransform, new Rect(350 + b * 70, y, 60, 60));
+                TMP_Text pips = Label(bone.rectTransform, hand.Bones[b].ToString(), new Rect(0, 0, 60, 60), 32);
+                pips.color = new Color(.2f, .14f, .26f);
+                pips.alignment = TextAlignmentOptions.Center;
+            }
+            string state = hand.Broke ? $"{Quiet}broke</color>" : hand.Total == BonesGame.Target ? $"{Gold}thirteen!</color>"
+                : hand.Standing ? $"{Quiet}stands</color>" : string.Empty;
+            Label(bonesBody, $"{hand.Total}  {state}", new Rect(860, y - 14, 200, 44), 28);
+        }
+
+        TMP_Text note = Label(bonesBody, roundNote, new Rect(44, -452, 992, 150), 24);
+        note.enableAutoSizing = true;
+        note.fontSizeMin = 16;
+        note.fontSizeMax = 24;
+
+        bool yours = round.Current != null && round.Current.IsPerson && !ghostsThrowing;
+        if (yours)
+        {
+            AddButton(bonesBody, "Throw a bone", new Rect(220, -620, 300, 54), ThrowBone, 24).name = "Throw";
+            AddButton(bonesBody, "Stand", new Rect(560, -620, 300, 54), StandHand, 24).name = "Stand";
+        }
+        else if (round.Over)
+        {
+            AddButton(bonesBody, "Another round", new Rect(220, -620, 300, 54), () => NewRound(string.Empty), 24).name = "Again";
+            AddButton(bonesBody, "Leave the table", new Rect(560, -620, 300, 54), () => Show(Page.Closed), 24).name = "Leave";
+        }
+    }
+
+    private void ThrowBone()
+    {
+        int bone = round.Throw();
+        roundNote = round.Person.Broke ? $"A {bone}. Your hand breaks." : round.Person.Total == BonesGame.Target ? $"A {bone}. Thirteen!" : $"A {bone}.";
+        AfterYou();
+    }
+
+    private void StandHand()
+    {
+        round.Stand();
+        roundNote = $"You stand on {round.Person.Total}.";
+        AfterYou();
+    }
+
+    private void AfterYou()
+    {
+        DrawBones();
+        if (!round.Over && !round.Current.IsPerson) StartCoroutine(GhostTurns());
+        else if (round.Over) Finish();
+    }
+
+    private IEnumerator GhostTurns()
+    {
+        ghostsThrowing = true;
+        DrawBones();
+        while (!round.Over && !round.Current.IsPerson)
+        {
+            yield return new WaitForSecondsRealtime(.8f);
+            int index = round.Turn;
+            GhostTable.Ghost ghost = ghostTable.Ghosts[index];
+            if (round.GhostWantsToThrow())
+            {
+                round.Throw();
+                BonesGame.Player hand = round.Players[index];
+                roundNote = $"{ghost.Name}: \"{ghostTable.LineFor(index, hand.Broke ? ghost.Breaks : ghost.Throws)}\"";
+            }
+            else
+            {
+                round.Stand();
+                roundNote = $"{ghost.Name}: \"{ghostTable.LineFor(index, ghost.Stands)}\"";
+            }
+            DrawBones();
+        }
+        ghostsThrowing = false;
+        if (round.Over) Finish();
+        else DrawBones();
+    }
+
+    private void Finish()
+    {
+        roundNote = ghostTable.Settle(round);
+        DrawBones();
     }
 
     // Lesson
