@@ -711,6 +711,8 @@ internal sealed class AutomatedPlaythrough : MonoBehaviour
                 spot.y = half + .06f;
                 Vector3 bend = Vector3.up * (half - radius);
                 if (Physics.CheckCapsule(spot - bend, spot + bend, radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                // Standing in the open portal would carry the player off to a world mid-brew.
+                if (Physics.OverlapCapsule(spot - bend, spot + bend, radius + .3f, ~0, QueryTriggerInteraction.Collide).Any(hit => hit.GetComponent<PortalDoor>() != null)) continue;
                 PlayerEffects.Instance.MoveTo(spot);
                 player.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(place - spot, Vector3.up));
                 yield break;
