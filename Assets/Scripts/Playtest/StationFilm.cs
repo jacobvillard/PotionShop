@@ -132,6 +132,8 @@ internal sealed class StationFilm : MonoBehaviour
         if (encoder == null) return;
         encoder.Dispose();
         encoder = null;
+        // The last frame shows the finished work. It is the station's picture on the enchantment squares.
+        File.WriteAllBytes($"{Folder}/{clip}.jpg", frame.EncodeToJPG(85));
         Debug.Log($"Filmed {clip}: {frames / (float)Rate:0.0} s");
     }
 

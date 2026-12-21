@@ -105,8 +105,9 @@ internal static partial class WorldBuilder
         world.Grow("emberroot", 3, WildHabit.Steaming, world.Spots(-7, -2, -9, 4, -3, 2, -5, 8, 1, -3), mound, 2);
         world.Grow("frostroot", 2, WildHabit.Buried, world.Spots(8, 1, 10, 5, 5, 8, 10, -4), ice, 3);
 
-        // Five stones that sink in turn lead out to the sunpetal ledge. The player cannot jump, so when they are up
-        // the shore, the stones and the ledge have to meet with no gap and no step.
+        // Five stones lead out to the sunpetal ledge. The player cannot jump, so when they are up the shore, the stones
+        // and the ledge have to meet with no gap and no step. Every other stone dips together, half a beat apart from
+        // the rest, so two neighbours are never under at once and there is always a stone to wait on.
         float level = world.On(CliffSpot.x, CliffSpot.y).y;
         Mesh stone = MeshOf("SteppingStone", mesh =>
         {
@@ -117,7 +118,8 @@ internal static partial class WorldBuilder
         {
             Transform step = Piece(world.Root, "Sinking stone", stone, new Vector3(Mathf.Sin(i * 1.4f) * .45f, level, firstStone + i * stride), true);
             var data = new SerializedObject(step.gameObject.AddComponent<SinkingStone>());
-            data.FindProperty("offset").floatValue = i * 1.45f;
+            data.FindProperty("offset").floatValue = i % 2 * 3.5f;
+            data.FindProperty("upShare").floatValue = .83f;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
         float ledge = firstStone + 4f * stride + 3.3f;

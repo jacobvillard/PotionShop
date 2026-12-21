@@ -524,7 +524,8 @@ internal sealed class AutomatedPlaythrough : MonoBehaviour
         }
 
         Vector3 home = gate.World.GetComponentInChildren<PortalDoor>().transform.position;
-        yield return WalkInWorld(map, () => home, .3f, 60f);
+        // The doorway is only a hand deep, so walk right into it as a person would.
+        yield return WalkInWorld(map, () => home, .08f, 60f);
         yield return Until(() => !PortalGate.IsAway, 3f);
         if (PortalGate.IsAway)
         {

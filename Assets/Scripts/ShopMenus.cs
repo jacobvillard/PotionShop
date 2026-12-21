@@ -60,17 +60,15 @@ internal sealed class ShopMenus : MonoBehaviour
             return;
         }
 
-        journal = codex.CreateCompanion("Journal", "CLOSE JOURNAL", () => Show(Page.Closed), out journalArea);
-        Title(journal, "JOURNAL");
+        journal = codex.CreateCompanion("Journal", "JOURNAL", "CLOSE JOURNAL", () => Show(Page.Closed), out journalArea);
         for (int i = 0; i < 3; i++)
         {
             Tab target = (Tab)i;
             tabs.Add(AddButton(journal, target.ToString(), new Rect(520 + i * 240, -50, 220, 52), () => OpenTab(target), 24));
         }
 
-        enchantments = codex.CreateCompanion("Enchantments", "CLOSE ENCHANTMENTS", () => Show(Page.Closed), out RectTransform treeArea);
-        Title(enchantments, "ENCHANTMENTS");
-        renown = Label(enchantments, string.Empty, new Rect(560, -58, 900, 44), 24);
+        enchantments = codex.CreateCompanion("Enchantments", "ENCHANTMENTS", "CLOSE ENCHANTMENTS", () => Show(Page.Closed), out RectTransform treeArea);
+        renown = Label(enchantments, string.Empty, new Rect(700, -58, 760, 44), 24);
         tree = treeArea.gameObject.AddComponent<EnchantmentTree>();
         tree.Build(codex, treeArea, codex.BuildTooltip(enchantments));
 

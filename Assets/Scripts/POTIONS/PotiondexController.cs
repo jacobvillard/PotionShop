@@ -250,14 +250,16 @@ public sealed class PotiondexController : MonoBehaviour
     /// <summary>
     /// Makes a full-screen menu beside the codex, on the same canvas with the same artwork, frame and scale.
     /// </summary>
-    internal RectTransform CreateCompanion(string name, string closeCaption, UnityEngine.Events.UnityAction close, out RectTransform area)
+    /// <summary>A page dressed like the Potiondex, with its own heading in the Potiondex's place.</summary>
+    internal RectTransform CreateCompanion(string name, string heading, string closeCaption, UnityEngine.Events.UnityAction close, out RectTransform area)
     {
         var source = (RectTransform)root.transform;
         RectTransform page = NewRect(name, source.parent);
         CopyRect(source, page);
         page.SetSiblingIndex(source.GetSiblingIndex() + 1);
         Transform artwork = source.Find("BG");
-        if (artwork != null) Instantiate(artwork, page, false);
+        if (artwork != null && Instantiate(artwork, page, false).Find("TITLE") is Transform title && title.TryGetComponent(out TMP_Text text))
+            text.text = heading;
 
         var sourceArea = (RectTransform)source.Find("DraggableArea");
         Image backdrop = NewImage("Area", page);
