@@ -13,9 +13,12 @@ public sealed class Enchantment
     public int Column, Row;
 
     public bool IsApplied => ShopProgress.Has(Key);
-    public bool CanApply => !IsApplied && ShopProgress.Renown >= Renown && (After == null || ShopProgress.Has(After));
+    /// <summary>An enchantment only means something once its station has been used, so it waits for that too.</summary>
+    public bool CanApply => !IsApplied && ShopProgress.Renown >= Renown && (After == null || ShopProgress.Has(After)) && StationGuide.IsLearned(Station);
 
-    public string Requirement => After != null && !ShopProgress.Has(After)
+    public string Requirement => !StationGuide.IsLearned(Station)
+        ? $"Use the {StationGuide.Find(Station)?.Name.ToLowerInvariant() ?? "station"} first."
+        : After != null && !ShopProgress.Has(After)
         ? $"Apply {EnchantmentCatalog.Find(After).Name} first."
         : $"Serve {Renown - ShopProgress.Renown} more customer{(Renown - ShopProgress.Renown == 1 ? "" : "s")}.";
 }

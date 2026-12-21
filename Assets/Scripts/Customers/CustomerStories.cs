@@ -26,6 +26,10 @@ public sealed class RegularCustomer
     public string name, greeting, wrong, thanks;
     [Tooltip("Only comes in after this destiny is chosen with Liquid Fate. Empty for everyone else.")]
     public string fate;
+    [Tooltip("A recipe they order about half the time, once it has been brewed.")]
+    public string favourite;
+    [Tooltip("More greetings and thanks, picked at random with the first ones.")]
+    public string[] greetings, thanksMore;
 }
 
 /// <summary>Customer dialogue and rewards. Edit the text in Assets/Resources/CustomerStories.json.</summary>

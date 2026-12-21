@@ -11,7 +11,7 @@ public static class PotiondexProgress
     private static readonly HashSet<string> Revealed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> TestReveal = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static bool loaded;
-    internal static readonly string[] SaveKeys = { SaveKey, SeenKey };
+    internal static readonly string[] SaveKeys = { SaveKey, SeenKey, "Potiondex.Clues" };
     public static event Action Changed;
 
     public static bool HasBrewed(string recipeName)
@@ -33,7 +33,8 @@ public static class PotiondexProgress
     public static bool HasBeenRevealed(string recipeName) { Load(); return Revealed.Contains(recipeName); }
     public static bool HasSavedProgress { get { Load(); return Brewed.Count > 0 || Revealed.Count > 0; } }
     public static void MarkRevealed(string recipeName) { Load(); if (Revealed.Add(recipeName)) Save(); }
-    public static void ClearAll() { Load(); Brewed.Clear(); Revealed.Clear(); Save(); Changed?.Invoke(); }
+    public static void ClearAll() { Load(); Brewed.Clear(); Revealed.Clear(); FormulaClues.ClearAll(); Save(); Changed?.Invoke(); }
+    internal static void NotifyChanged() => Changed?.Invoke();
     public static void UnlockForTesting(string recipeName)
     {
         MarkBrewed(recipeName);
@@ -48,7 +49,7 @@ public static class PotiondexProgress
     public static void CompleteTestReveal(string recipeName) => TestReveal.Remove(recipeName);
 
     /// <summary>Reads the saved keys again after something else wrote them.</summary>
-    internal static void Reload() { loaded = false; Brewed.Clear(); Revealed.Clear(); Load(); Changed?.Invoke(); }
+    internal static void Reload() { loaded = false; Brewed.Clear(); Revealed.Clear(); FormulaClues.Reload(); Load(); Changed?.Invoke(); }
 
     private static void Load()
     {

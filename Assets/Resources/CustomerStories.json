@@ -147,19 +147,28 @@
       "name": "Mossy Tam",
       "greeting": "Afternoon. It smells better in here than it used to. Don't tell your uncle.",
       "wrong": "That's a fine potion for somebody else.",
-      "thanks": "Just the thing. I found this on my walk and thought of you."
+      "thanks": "Just the thing. I found this on my walk and thought of you.",
+      "favourite": "Speed",
+      "greetings": ["Morning. Fog's lifted off the common. Good day for a walk, and a better one for a potion.", "Back again. My boots know the way here now without asking me.", "Afternoon. I passed your sign twice before I noticed it was mine to stop at."],
+      "thanksMore": ["Here, found this by the brook. Thought it looked like your sort of thing.", "Picked this up near the old oak. It was just sitting there, wanting a shop.", "That'll do nicely. This was in my hat. Don't ask me how."]
     },
     {
       "name": "Goodwife Orla",
       "greeting": "I said to myself, Orla, go and see the new alchemist. So here I am.",
       "wrong": "No, dear. The other one.",
-      "thanks": "Wonderful. This has been growing behind my shed, and it keeps humming."
+      "thanks": "Wonderful. This has been growing behind my shed, and it keeps humming.",
+      "favourite": "Health",
+      "greetings": ["A little voice said, Orla, the alchemist will have something. So I listened to it.", "I followed a trail of glowing spores here. Turned out to be the cat. But here I am.", "Don't mind me, dear. I've come to see what's new, and to tell you what's new with me."],
+      "thanksMore": ["Marvellous. This sprouted in my attic. It shimmers when the moon's up.", "Lovely. This was tangled in the hedge, and it hums when you touch it.", "Oh, good. Take this. My neighbour swears it's a weed, but it glows."]
     },
     {
       "name": "Bram the Ferryman",
       "greeting": "River's slow today. Thought I'd stretch my legs.",
       "wrong": "Can't say that'd help on a boat.",
-      "thanks": "Much obliged. A passenger left this behind, and it's more your line than mine."
+      "thanks": "Much obliged. A passenger left this behind, and it's more your line than mine.",
+      "favourite": "Night Vision",
+      "greetings": ["Mist on the water this morning. Nobody wanted crossing, so I came here instead.", "Evening. The damp air smells of your brewing all the way down to the jetty.", "Tied the boat up. It'll keep. Your shop's the only thing open past the bridge."],
+      "thanksMore": ["Much obliged. A passenger dropped this over the side. I fished it out for you.", "Grateful as ever. Found this caught in the rope. More your line than mine.", "That'll see me home. Take this, it was floating past and looked important."]
     },
     {
       "name": "Uncle Alderwick",

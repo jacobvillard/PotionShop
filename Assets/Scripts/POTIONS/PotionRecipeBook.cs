@@ -87,12 +87,20 @@ public class PotionRecipeBook : ScriptableObject
     }
 
     /// <summary>Tells the player how a failed brew differs from the nearest open formula, when it is a near miss.</summary>
+    /// <summary>Whether the last failed brew was within two differences of an open formula.</summary>
+    internal static bool LastWasNear { get; private set; }
+    /// <summary>Whether the last failed brew named a hidden ingredient.</summary>
+    internal static bool LastLearned { get; private set; }
+
     internal string DescribeMismatch(Cauldron cauldron)
     {
         const int nearMiss = 2;
+        LastWasNear = LastLearned = false;
         if (cauldron.CurrentLiquidAmount <= 0f && cauldron.AdditionalIngredients.Count == 0)
             return "There is nothing in there to turn into a potion.";
 
+        // Learning comes first, so a guess that named something is not then described as unknown.
+        string learned = FormulaClues.Learn(cauldron, recipes);
         PotionRecipe nearest = null;
         List<string> fewest = null;
         foreach (PotionRecipe recipe in recipes)
@@ -103,9 +111,12 @@ public class PotionRecipeBook : ScriptableObject
             nearest = recipe;
             fewest = differences;
         }
-        return nearest != null && fewest.Count <= nearMiss
+        string verdict = nearest != null && fewest.Count <= nearMiss
             ? $"Nearly {nearest.potionName}. {string.Join(" ", fewest)}"
             : "The spell finds no formula in there. The chalkboard shows what a cauldron holds.";
+        LastWasNear = nearest != null && fewest.Count <= nearMiss;
+        LastLearned = learned != null;
+        return learned != null ? $"{learned} {verdict}" : verdict;
     }
 
     private static List<string> Differences(PotionRecipe recipe, Cauldron cauldron)
@@ -135,14 +146,16 @@ public class PotionRecipeBook : ScriptableObject
             else if (item.amount < wanted) differences.Add($"It needs {wanted - item.amount} more {item.displayName}.");
         }
         foreach (KeyValuePair<string, int> missing in expected)
-            differences.Add($"It needs {missing.Value} {ReadableIngredient(missing.Key)}.");
+            differences.Add(FormulaClues.IsNamed(recipe.potionName, missing.Key)
+                ? $"It needs {missing.Value} {ReadableIngredient(missing.Key)}."
+                : $"It needs {missing.Value}x {FormulaClues.Clue(missing.Key)}.");
 
         if (recipe.requiresBoiled != cauldron.IsBoiled)
             differences.Add(recipe.requiresBoiled ? "It has not been boiled." : "It should not be boiled.");
         return differences;
     }
 
-    private static string ReadableIngredient(string id)
+    internal static string ReadableIngredient(string id)
     {
         // Petal IDs look like petal:WhiteDaisy:Dried.
         string[] parts = id.Split(':');

@@ -43,6 +43,7 @@ public sealed class CustomerDirector : MonoBehaviour
     private Customer current;
     private bool lucky, asked;
     private int regularIndex = -1;
+    private readonly Dictionary<string, string> lastOrders = new Dictionary<string, string>();
     private Quaternion doorClosed;
     private Coroutine doorRoutine;
 
@@ -131,17 +132,29 @@ public sealed class CustomerDirector : MonoBehaviour
 
         regularIndex = (regularIndex + 1) % regulars.Length;
         RegularCustomer regular = regulars[regularIndex];
-        string potion = potions[UnityEngine.Random.Range(0, potions.Count)];
+        // Half the time a regular wants their favourite, once it exists. The same order twice in a row is "the usual".
+        string potion = !string.IsNullOrEmpty(regular.favourite) && potions.Contains(regular.favourite) && UnityEngine.Random.value < .5f
+            ? regular.favourite : potions[UnityEngine.Random.Range(0, potions.Count)];
+        bool usual = lastOrders.TryGetValue(regular.name, out string last) && last == potion;
+        lastOrders[regular.name] = potion;
         // They replace something their own potion used up, or bring whatever the rack is lowest on.
         string gift = RareIngredients.All.Where(species => WorldCatalog.RecipesUsing(species).Contains(potion))
             .Concat(RareIngredients.All.Where(ShopProgress.KnowsRare)).OrderBy(species => WorldCatalog.RecipesUsing(species).Contains(potion) ? 0 : 1)
             .ThenBy(ShopProgress.RareStock).FirstOrDefault();
         return new CustomerRequest
         {
-            StoryId = string.Empty, Name = regular.name, Potion = potion, Gift = gift, Amount = gift == null ? 0 : 2,
-            Greeting = regular.greeting, Ask = $"I'm after {Article(potion)} {potion} potion, if you have one.",
-            Wrong = regular.wrong, Thanks = gift == null ? "Just the thing. I'll tell everyone about this place." : regular.thanks
+            StoryId = string.Empty, Name = regular.name, Potion = potion, Gift = gift, Amount = gift == null ? 0 : usual ? 3 : 2,
+            Greeting = Pick(regular.greeting, regular.greetings),
+            Ask = usual ? $"The usual, please. Another {potion}, if you have one." : $"I'm after {Article(potion)} {potion} potion, if you have one.",
+            Wrong = regular.wrong, Thanks = gift == null ? "Just the thing. I'll tell everyone about this place." : Pick(regular.thanks, regular.thanksMore)
         };
+    }
+
+    private static string Pick(string first, string[] more)
+    {
+        int count = 1 + (more?.Length ?? 0);
+        int index = UnityEngine.Random.Range(0, count);
+        return index == 0 ? first : more[index - 1];
     }
 
     /// <summary>True when the formula is open in the Potiondex.</summary>

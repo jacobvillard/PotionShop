@@ -637,7 +637,7 @@ public sealed class PotiondexController : MonoBehaviour
         if (IsAvailable(node))
         {
             PotionRecipe recipe = recipes == null ? null : recipes.FindByName(node.recipe);
-            note = $"<b>{node.id}</b>\n<size=75%>{node.section}</size>\n\n<b>INGREDIENTS</b>\n{PotionRecipeBook.DescribeIngredients(recipe)}";
+            note = $"<b>{node.id}</b>\n<size=75%>{node.section}</size>\n\n<b>INGREDIENTS</b>\n{FormulaClues.Describe(recipe)}";
         }
         tooltip.Show(note, screenPosition);
     }

@@ -3317,7 +3317,7 @@ MonoBehaviour:
   harvestSfx: {fileID: 8300000, guid: 8a3f1b52818fcb54eb30870c398b7463, type: 3}
   harvestSfxVolume: 0.8
   plantVisual: {fileID: 50908492}
-  regrowDuration: 120
+  regrowDuration: 45
 --- !u!1 &51725337
 GameObject:
   m_ObjectHideFlags: 0
@@ -55952,7 +55952,7 @@ MonoBehaviour:
   harvestSfx: {fileID: 8300000, guid: 8a3f1b52818fcb54eb30870c398b7463, type: 3}
   harvestSfxVolume: 0.8
   plantVisual: {fileID: 1109494255}
-  regrowDuration: 120
+  regrowDuration: 45
 --- !u!1001 &1109551980
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -100570,7 +100570,7 @@ MonoBehaviour:
   harvestSfx: {fileID: 8300000, guid: 8a3f1b52818fcb54eb30870c398b7463, type: 3}
   harvestSfxVolume: 0.8
   plantVisual: {fileID: 1551028421}
-  regrowDuration: 120
+  regrowDuration: 45
 --- !u!1001 &1879393123
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -735,16 +736,40 @@ public class Cauldron : MonoBehaviour, ISinkable, IInteractable, IStaffable
             string contents = PotionRecipeBook.DescribeContents(this);
             PlaytestLog.Event("No match", contents);
             ShopHud.Toast(recipeBook != null ? recipeBook.DescribeMismatch(this) : "Nothing happens.");
+            // A cosy answer either way: gold when it learned something, violet when close, a grey puff otherwise.
+            Vector3 top = transform.position + Vector3.up * .35f;
+            if (PotionRecipeBook.LastLearned)
+            {
+                SfxAudio.PlayAt(potionConversionSfx, transform.position, potionConversionSfxVolume * .5f);
+                WorldFx.Burst(top, new Color(1f, .82f, .4f), 40, 1.6f);
+            }
+            else
+            {
+                SfxAudio.PlayAt(boilStopSfx, transform.position, boilingSfxVolume);
+                WorldFx.Burst(top, PotionRecipeBook.LastWasNear ? new Color(.75f, .55f, 1f) : new Color(.6f, .6f, .6f, .7f),
+                    PotionRecipeBook.LastWasNear ? 24 : 12, .8f, .08f);
+            }
             Debug.Log($"[{name}] Staff blast found no exact potion recipe match for {contents}.", this);
             return;
         }
 
         Transform currentParent = transform.parent;
         SfxAudio.PlayAt(potionConversionSfx, transform.position, potionConversionSfxVolume);
+        PotionLook look = PotionCatalog.Find(recipe.potionName);
+        if (look != null)
+        {
+            WorldFx.Burst(transform.position + Vector3.up * .3f, look.B, 50, 2.2f);
+            WorldFx.Burst(transform.position + Vector3.up * .3f, look.C, 30, 1.4f, .07f);
+        }
+        if (!PotiondexProgress.HasBrewed(recipe.potionName)) ShopHud.Toast($"A new formula: {recipe.potionName}! It is written into the Potiondex.");
         GameObject bottled = Instantiate(recipe.potionPrefab, transform.position, transform.rotation, currentParent);
         bottled.AddComponent<ShelfPotion>().Initialize(recipe.potionName, recipe.potionPrefab.transform.rotation);
         PlaytestLog.Event("Brewed", recipe.potionName);
+        bool worldsClosed = !WorldCatalog.All.Any(world => world.IsOpen);
         PotiondexProgress.MarkBrewed(recipe.potionName);
+        // Point at the portal the moment it has somewhere to go, rather than leave it to be stumbled on.
+        if (worldsClosed && WorldCatalog.All.Any(world => world.IsOpen) && !StationGuide.IsLearned("portal"))
+            ShopHud.Toast("The stone arch in the corner of the main room has started to hum. Wake it with the staff.");
         Destroy(gameObject);
     }
 }

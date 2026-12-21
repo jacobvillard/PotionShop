@@ -108,6 +108,25 @@ public sealed class ShopContentTests
             .All(regular => UncleEnding.Destinies.Any(destiny => destiny.Id == regular.fate)));
     }
 
+    /// <summary>Every hidden ingredient of a clued formula gets a clue a player can act on.</summary>
+    [Test]
+    public void CluedFormulas_PointAtAWorldOrTheGarden()
+    {
+        int clued = 0;
+        foreach (PotionRecipe recipe in Recipes())
+        {
+            PotiondexGraph.Entry entry = PotiondexGraph.FindByRecipe(recipe.potionName);
+            if (entry.X < 880f) continue;
+            clued++;
+            foreach (FormulaClues.Part part in FormulaClues.Parts(recipe))
+            {
+                string clue = FormulaClues.Clue(part.Id);
+                Assert.That(clue, Does.Contain("garden").Or.Contain("grows in the").Or.Contain("extractor"), $"{recipe.potionName}: {part.Id} gives \"{clue}\"");
+            }
+        }
+        Assert.That(clued, Is.InRange(15, 30));
+    }
+
     private static IEnumerable<PotionRecipe> Recipes()
     {
         foreach (PotiondexGraph.Entry entry in PotiondexGraph.All)
