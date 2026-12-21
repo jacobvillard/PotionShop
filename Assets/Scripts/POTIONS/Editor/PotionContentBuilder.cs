@@ -23,6 +23,7 @@ public static class PotionContentBuilder
         Material particle = ParticleMaterial();
         CharmParts.EnsureShadowMaterial();
         foreach (PotionLook look in PotionCatalog.All) BuildPotion(look, particle);
+        BuildPotion(PotionCatalog.Fate, particle);
         AssetDatabase.SaveAssets();
         Debug.Log("Potion prefabs rebuilt.");
     }

@@ -5,7 +5,7 @@ using UnityEngine;
 public enum PotionEffect
 {
     None, Cleanse, Strength, Poison, Speed, Levitation, Jump, FeatherFall, Dash, Teleport, PhaseWalk,
-    Shrink, Grow, Invisibility, NightVision, Clarity, Luck, Confusion, Glow, Sleep, SpiritSight
+    Shrink, Grow, Invisibility, NightVision, Clarity, Luck, Confusion, Glow, Sleep, SpiritSight, Fate
 }
 
 // Saved in the prefabs by number, so new values go at the end.
@@ -44,10 +44,20 @@ public static class PotionCatalog
     private static readonly Dictionary<string, PotionLook> Looks =
         new Dictionary<string, PotionLook>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The 42 Potiondex formulas. Liquid Fate is not one of them.</summary>
     public static IEnumerable<PotionLook> All => Looks.Values;
 
+    /// <summary>The forty-third potion. It is in no book and brews only in the uncle's cauldron.</summary>
+    public static readonly PotionLook Fate = new PotionLook
+    {
+        Recipe = UncleEnding.FateRecipe, Shader = "LiquidFate", A = Hex("0B0A24"), B = Hex("3A2A7E"), C = Hex("FFD36B"),
+        Fx = PotionFx.Sparkles, Motion = PotionMotionStyle.Foretell, Charm = PotionCharmStyle.Orbit,
+        Effect = PotionEffect.Fate, Taste = "It tastes of every morning you have ever had. Three threads hang in front of you."
+    };
+
     public static PotionLook Find(string recipe) =>
-        recipe != null && Looks.TryGetValue(recipe, out PotionLook look) ? look : null;
+        recipe == null ? null : Looks.TryGetValue(recipe, out PotionLook look) ? look :
+        string.Equals(recipe, Fate.Recipe, StringComparison.OrdinalIgnoreCase) ? Fate : null;
 
     static PotionCatalog()
     {

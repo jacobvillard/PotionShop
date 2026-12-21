@@ -7,6 +7,10 @@ public sealed class StoryVisit
     public string potion, gift;
     public int amount;
     public string greeting, request, wrong, thanks, journal;
+    [Tooltip("This visit waits until every formula in the Potiondex has been brewed.")]
+    public bool afterAll;
+    [Tooltip("An UncleEnding keepsake id the customer hands over, or empty.")]
+    public string keepsake;
 }
 
 [Serializable]
@@ -20,6 +24,8 @@ public sealed class CustomerStory
 public sealed class RegularCustomer
 {
     public string name, greeting, wrong, thanks;
+    [Tooltip("Only comes in after this destiny is chosen with Liquid Fate. Empty for everyone else.")]
+    public string fate;
 }
 
 /// <summary>Customer dialogue and rewards. Edit the text in Assets/Resources/CustomerStories.json.</summary>

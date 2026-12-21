@@ -173,7 +173,7 @@ public sealed class PortalGate : MonoBehaviour, IStaffable, IInteractable
         PlaytestLog.Event("Portal", $"Fell in {world.Info.Name}");
     }
 
-    private static void PlacePlayer(PlayerController player, Transform spot)
+    internal static void PlacePlayer(PlayerController player, Transform spot)
     {
         Vector3 from = player.transform.position;
         float feet = player.GetComponent<CharacterController>().height * player.transform.localScale.y * .5f;

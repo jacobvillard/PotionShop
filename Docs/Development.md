@@ -40,7 +40,8 @@ Every play session writes a log, in the Editor and in builds. In the Editor the 
 | Run Automated Playtest (whole game) | Plays a new game through the real stations, customers and portal, at eight times speed |
 | Run Automated Playtest (first 30 minutes) | The same, for the opening |
 | Run Automated Playtest (worlds only) | Visits every world twice with every formula open |
-| Check Station Circles And Menus | Aims at every circle, presses the real keys, opens the journal and enchantments, and saves pictures in `PlaytestLogs/Screens` |
+| Check Station Circles And Menus | Aims at every circle, presses the real keys, opens the journal and enchantments, plays Bones with the ghosts, and saves pictures in `PlaytestLogs/Screens` |
+| Check The Ending | Starts from a shop with every formula brewed and plays the cupboard, the last visits, the study, the notes, Liquid Fate, a destiny and the credits with the real keys |
 | Record Station Clips | Films the lesson clips again |
 | Open Playtest Logs | Opens the folder |
 

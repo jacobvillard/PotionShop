@@ -117,7 +117,8 @@ public sealed class GhostTable : MonoBehaviour
 
     private void Update()
     {
-        bool sight = PlayerEffects.Instance != null && PlayerEffects.Instance.Has(PotionEffect.SpiritSight);
+        // Once laid to rest with Liquid Fate, the chairs are only chairs.
+        bool sight = PlayerEffects.Instance != null && PlayerEffects.Instance.Has(PotionEffect.SpiritSight) && UncleEnding.Fate != "rest";
         float target = sight ? 1f : 0f;
         if (!Mathf.Approximately(reveal, target)) SetReveal(Mathf.MoveTowards(reveal, target, Time.unscaledDeltaTime * RevealSpeed));
 
@@ -152,6 +153,20 @@ public sealed class GhostTable : MonoBehaviour
             ghost.Body.gameObject.SetActive(value > 0f);
         }
         if (seatShape != null) seatShape.enabled = value > .5f;
+    }
+
+    /// <summary>The ghosts' last game: they leave their pouches on the table and go.</summary>
+    internal void LayToRest()
+    {
+        foreach (Ghost ghost in ghosts)
+        {
+            int left = Left(ghost);
+            if (left <= 0) continue;
+            ShopProgress.ChangeRareStock(ghost.Species, left);
+            PlayerPrefs.SetInt(PaidPrefix + ghost.Id, ghost.Pouch);
+        }
+        PlayerPrefs.Save();
+        PlaytestLog.Event("Ghosts", "Laid to rest");
     }
 
     /// <summary>Opens a round of Bones. Only possible while the ghosts can be seen.</summary>

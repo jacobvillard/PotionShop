@@ -36,7 +36,7 @@ Press **L** to open Enchantments, a tree in the style of the Potiondex. They are
 
 Once the will has been read, customers come in through the front door one at a time and wait at the counter for as long as it takes. Press Interact to hear the request again. Hold a potion and press Interact or Use on the customer to offer it. The wrong potion stays in your hand. The right one earns one renown and a fixed amount of rare ingredients.
 
-Ser Aldrice, Wynne Ashgrove and Pip Fennick have four story visits each. A visit waits until its formula is open. When no story visit is ready, a regular asks for something you have already brewed. Dialogue, requests and gifts are in [CustomerStories.json](../Assets/Resources/CustomerStories.json). Pacing, the walking path and the door are on `Shop Systems/Customers` in `Scene`, owned by [CustomerDirector](../Assets/Scripts/Customers/CustomerDirector.cs).
+Ser Aldrice, Wynne Ashgrove and Pip Fennick have five story visits each. A visit waits until its formula is open. The fifth visit is marked `afterAll` and waits until every formula in the Potiondex has been brewed, and it hands over a keepsake for the ending. When no story visit is ready, a regular asks for something you have already brewed. Dialogue, requests and gifts are in [CustomerStories.json](../Assets/Resources/CustomerStories.json). Pacing, the walking path and the door are on `Shop Systems/Customers` in `Scene`, owned by [CustomerDirector](../Assets/Scripts/Customers/CustomerDirector.cs).
 
 The customer models are placeholders made from primitives. To swap one, replace the children of the prefab in `Assets/Prefab/Customers` and name the moving parts Body, Head, ArmL, ArmR, LegL and LegR.
 
@@ -46,7 +46,7 @@ The rack on the counter shows how many of each rare ingredient you have. Press I
 
 ### Portal and worlds
 
-Use the staff on the Portal Arch in the lab to open it. Use the staff again, or interact, to turn to another world, and walk through. [PortalGate](../Assets/Scripts/Worlds/PortalGate.cs) owns the arch.
+Use the staff on the Portal Arch in the corner of the main room, by the glass cabinet, to open it. Use the staff again, or interact, to turn to another world, and walk through. [PortalGate](../Assets/Scripts/Worlds/PortalGate.cs) owns the arch.
 
 | World | Grows | How to gather |
 | --- | --- | --- |
@@ -77,6 +77,18 @@ Hold a potion and press Use to drink it. [PlayerEffects](../Assets/Scripts/Playe
 | Strength, Clarity | Two fewer mortar smashes, double timing tolerance |
 | Luck, Sleep | Doubles the next gift, brings the next customer |
 | Invisibility, Night Vision, Glow, Confusion | Changes to view, light and controls |
+
+### The ghosts' table
+
+Drink Spirit Sight and three ghosts appear at the round table in the main room: Old Maud, Captain Pike and the Widow Crane. Press Interact on the empty chair to play Bones. Each player takes two bones and then throws more or stands. Over thirteen breaks the hand. The ghosts throw first, the player throws last, and the player wins ties. Each win takes one rare ingredient from a ghost's pouch, nine in all, and the first six wins each tell part of the uncle's secret. [GhostTable](../Assets/Scripts/Ghosts/GhostTable.cs) owns the ghosts, their lines and the pouches. [BonesGame](../Assets/Scripts/Ghosts/BonesGame.cs) holds the rules and is unit tested. The window is the Bones page of [ShopMenus](../Assets/Scripts/ShopMenus.cs).
+
+### The ending
+
+Once every formula in the Potiondex has been brewed, the honey cupboard in the alchemy room swings out from the south wall the next time the player can see it, and the door behind it leads to Alderwick's hidden study. Each story's fifth visit brings a keepsake. With all three keepsakes, the uncle's cauldron in the study brews Liquid Fate from one starbloom, one moonflower and one sunpetal. Liquid Fate is the forty-third potion. It is in no recipe book and not in the Potiondex graph.
+
+Drinking it offers three destinies. Bring Alderwick home adds him to the regulars. Let the round table rest pays out the ghosts' pouches and hides the ghosts for good. Keep the shop's luck doubles every customer gift from then on. The first choice rolls the credits, then the shop carries on. The cauldron can brew another bottle to choose again.
+
+[UncleEnding](../Assets/Scripts/Ending/UncleEnding.cs) holds the saved state, the keepsakes, the notes and the destinies. [HiddenStudy](../Assets/Scripts/Ending/HiddenStudy.cs) on `Shop Systems/Hidden Study` moves the cupboard and takes the player to and from the study. The study is `Assets/Prefab/Study/UnclesStudy.prefab`. It is built by **Tools > Potion Shop > Rebuild Hidden Study** and loaded far from the shop only while the player is inside. **Wire Hidden Study In Scene** sets up the scene object.
 
 ### Uncle's note
 
@@ -127,6 +139,6 @@ For the first demo, Speed uses one part water, one part liquid milk, one milk es
 
 ## Design direction and implementation gaps
 
-The intended loop is a cosy shop built around collecting and brewing, with shelf stocking and Potiondex completion as goals. Liquid Destiny and its endings and the ghost board game are design direction.
+The intended loop is a cosy shop built around collecting and brewing, with shelf stocking and Potiondex completion as goals. Customer stories lead into the ending through the hidden study and Liquid Fate.
 
 A formula in the asset establishes its matching data. To establish that it is playable, trace every ingredient to a shop source and test the finished brew. [ShopContentTests](../Assets/Tests/Editor/ShopContentTests.cs) plays the progression as data and fails if a story gets stuck or a recipe can never be brewed. Potions without an effect, such as Summoning and Fire Breath, can be sold to regulars but not drunk yet.

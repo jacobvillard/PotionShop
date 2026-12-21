@@ -18,7 +18,7 @@ using UnityEngine.Video;
 [DefaultExecutionOrder(100)]
 internal sealed class ShopMenus : MonoBehaviour
 {
-    private enum Page { Closed, Journal, Enchantments, Lesson, Bones }
+    private enum Page { Closed, Journal, Enchantments, Lesson, Bones, Story, Credits }
     private enum Tab { People, Stations, Places }
 
     private static readonly Color Ink = new Color(.94f, .9f, 1f);
@@ -33,7 +33,10 @@ internal sealed class ShopMenus : MonoBehaviour
     private PlayerInteraction player;
     private PlayerController movement;
     private UncleNote will;
-    private RectTransform journal, journalArea, enchantments, lesson, lessonBody, bones, bonesBody;
+    private RectTransform journal, journalArea, enchantments, lesson, lessonBody, bones, bonesBody, story, storyBody, credits, creditsRoll;
+    private Action storyClosed;
+    // Liquid Fate's choice cannot be waved away with Escape: the bottle is already drunk.
+    private bool storyLocked;
     private GhostTable ghostTable;
     private BonesGame round;
     private string roundNote;
@@ -103,16 +106,34 @@ internal sealed class ShopMenus : MonoBehaviour
         codex.StyleCompanionPanel(table);
         table.color = solid;
 
-        foreach (RectTransform panel in new[] { journal, enchantments, lesson, bones }) panel.gameObject.SetActive(false);
+        Image storyWindow = PotiondexController.NewImage("Story", journal.parent);
+        story = storyWindow.rectTransform;
+        story.SetSiblingIndex(bones.GetSiblingIndex() + 1);
+        story.sizeDelta = new Vector2(1080, 680);
+        codex.StyleCompanionPanel(storyWindow);
+        storyWindow.color = solid;
+
+        // The credits cover the whole screen in the night colour of the Potiondex.
+        Image curtain = PotiondexController.NewImage("Credits", journal.parent);
+        credits = curtain.rectTransform;
+        credits.SetSiblingIndex(story.GetSiblingIndex() + 1);
+        PotiondexController.Stretch(credits, 0f);
+        curtain.color = new Color(.03f, .02f, .05f, 1f);
+        var mask = credits.gameObject.AddComponent<RectMask2D>();
+        mask.padding = Vector4.zero;
+
+        foreach (RectTransform panel in Panels) panel.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
     {
         if (instance == this) instance = null;
-        foreach (RectTransform panel in new[] { journal, enchantments, lesson, bones })
+        foreach (RectTransform panel in Panels)
             if (panel != null) Destroy(panel.gameObject);
         if (videoFrame != null) videoFrame.Release();
     }
+
+    private RectTransform[] Panels => new[] { journal, enchantments, lesson, bones, story, credits };
 
     internal static void ShowLesson(StationInfo station)
     {
@@ -139,14 +160,14 @@ internal sealed class ShopMenus : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || Time.frameCount == openedFrame) return;
 
-        if (page != Page.Closed && (keyboard.escapeKey.wasPressedThisFrame ||
+        if (page != Page.Closed && !(page == Page.Story && storyLocked) && (keyboard.escapeKey.wasPressedThisFrame ||
             page == Page.Lesson && (keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame)))
         {
             Show(Page.Closed);
             return;
         }
 
-        if (page is Page.Lesson or Page.Bones || page == Page.Closed &&
+        if (page is Page.Lesson or Page.Bones or Page.Story or Page.Credits || page == Page.Closed &&
             (pause.IsOpen || pause.HasExternalMenu || MortarStation.IsAnyActive || SkillCheck.BlocksPause ||
              (player != null && player.IsReadingNote)))
             return;
@@ -164,7 +185,20 @@ internal sealed class ShopMenus : MonoBehaviour
         enchantments.gameObject.SetActive(page == Page.Enchantments);
         lesson.gameObject.SetActive(page == Page.Lesson);
         bones.gameObject.SetActive(page == Page.Bones);
-        if (page != Page.Bones) StopAllCoroutines();
+        story.gameObject.SetActive(page == Page.Story);
+        credits.gameObject.SetActive(page == Page.Credits);
+        if (page is not (Page.Bones or Page.Credits)) StopAllCoroutines();
+        if (page != Page.Story && storyClosed != null)
+        {
+            Action closed = storyClosed;
+            storyClosed = null;
+            closed();
+        }
+        if (page != Page.Credits && creditsRoll != null)
+        {
+            Destroy(creditsRoll.gameObject);
+            creditsRoll = null;
+        }
         if (page != Page.Lesson) video.Stop();
 
         if (open != wasOpen)
@@ -274,7 +308,13 @@ internal sealed class ShopMenus : MonoBehaviour
         }
     }
 
-    private string WillEntry() => $"<size=135%><color=#C79CFF>Uncle Alderwick</color></size>\n{Quiet}<i>He left you the shop.</i></color>\n\n{(will != null ? will.Message : string.Empty)}";
+    private string WillEntry()
+    {
+        string text = $"<size=135%><color=#C79CFF>Uncle Alderwick</color></size>\n{Quiet}<i>He left you the shop.</i></color>\n\n{(will != null ? will.Message : string.Empty)}";
+        if (UncleEnding.HasReadNotes) text += $"\n\n{Gold}From the hidden study</color>\n\n{UncleEnding.NotesText()}";
+        if (UncleEnding.ChosenDestiny is UncleEnding.Destiny destiny) text += $"\n\n{Gold}Liquid Fate: {destiny.Title}</color>\n{destiny.Epilogue}";
+        return text;
+    }
 
     private static string PersonEntry(CustomerStory story)
     {
@@ -287,17 +327,20 @@ internal sealed class ShopMenus : MonoBehaviour
             text.AppendLine(visit.journal);
             text.AppendLine($"{Quiet}<i>\"{visit.request}\"</i>");
             text.AppendLine($"<i>\"{visit.thanks}\"</i>");
-            text.AppendLine($"Left {visit.amount} {RareIngredients.DisplayName(visit.gift)}.</color>\n");
+            string keepsake = UncleEnding.FindKeepsake(visit.keepsake)?.Name;
+            text.AppendLine($"Left {visit.amount} {RareIngredients.DisplayName(visit.gift)}{(keepsake != null ? $" and {keepsake}" : string.Empty)}.</color>\n");
         }
 
         if (finished == story.visits.Length) text.Append($"{Gold}Their story is finished.</color>");
         else
         {
             CustomerRequest waiting = CustomerDirector.Instance != null ? CustomerDirector.Instance.KnownRequest : null;
-            string next = story.visits[finished].potion;
+            StoryVisit coming = story.visits[finished];
+            string next = coming.potion;
             text.Append(waiting != null && waiting.Name == story.name
                 ? $"{Gold}At the counter now, waiting for {waiting.Potion}.</color>"
-                : CustomerDirector.CanBrew(next) ? $"{Quiet}They will be back soon.</color>"
+                : CustomerDirector.IsDue(coming) ? $"{Quiet}They will be back soon.</color>"
+                : coming.afterAll && CustomerDirector.CanBrew(next) ? $"{Quiet}They will be back once every formula in the Potiondex has been brewed.</color>"
                 : $"{Quiet}They will be back when you can brew {next}.</color>");
         }
         return text.ToString();
@@ -317,6 +360,129 @@ internal sealed class ShopMenus : MonoBehaviour
             text.AppendLine(WorldCatalog.IsWanted(species)
                 ? $"{RareIngredients.DisplayName(species)}  {Quiet}{ShopProgress.RareStock(species)} on the rack</color>"
                 : $"{Quiet}Something you have no formula for yet</color>");
+        return text.ToString();
+    }
+
+    // Story windows: notes, the uncle's cauldron and Liquid Fate
+
+    /// <summary>
+    /// A window with a heading, some text and a row of buttons. Each button is named after its caption, so the
+    /// playtest can press it. closed runs once when the window goes away, whichever way it is closed.
+    /// </summary>
+    internal static void ShowStory(string heading, string body, Action closed, params (string Caption, Action Pressed)[] buttons)
+    {
+        if (instance == null || !instance.enabled) return;
+        instance.storyClosed = null;
+        instance.BuildStory(heading, body, buttons);
+        instance.Show(Page.Story);
+        instance.storyClosed = closed;
+    }
+
+    internal static bool PressStory(string caption)
+    {
+        if (instance == null || instance.page != Page.Story) return false;
+        Button button = instance.storyBody.GetComponentsInChildren<Button>().FirstOrDefault(candidate => candidate.name == caption && candidate.interactable);
+        if (button == null) return false;
+        button.onClick.Invoke();
+        return true;
+    }
+
+    internal static string StoryHeading => instance != null && instance.page == Page.Story && instance.storyBody != null
+        ? instance.storyBody.GetComponentInChildren<TMP_Text>().text : null;
+
+    internal static bool CreditsRolling => instance != null && instance.page == Page.Credits;
+
+    private void BuildStory(string heading, string body, (string Caption, Action Pressed)[] buttons)
+    {
+        storyLocked = false;
+        if (storyBody != null) Destroy(storyBody.gameObject);
+        storyBody = PotiondexController.NewRect("Body", story);
+        PotiondexController.Stretch(storyBody, 0f);
+        TMP_Text title = Label(storyBody, heading, new Rect(44, -36, 992, 50), 32);
+        title.color = Heading;
+        title.alignment = TextAlignmentOptions.Center;
+        ScrollText(storyBody, body, new Rect(64, -104, 952, 460));
+
+        float width = Mathf.Min(300f, (992f - 20f * (buttons.Length - 1)) / Mathf.Max(1, buttons.Length));
+        float left = 44f + (992f - (width * buttons.Length + 20f * (buttons.Length - 1))) * .5f;
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Action pressed = buttons[i].Pressed;
+            Button button = AddButton(storyBody, buttons[i].Caption, new Rect(left + i * (width + 20f), -592, width, 54), () => pressed(), 22);
+            button.name = buttons[i].Caption;
+        }
+    }
+
+    /// <summary>Drinking Liquid Fate: three threads, one destiny.</summary>
+    internal static void OpenDestinies()
+    {
+        string body = "Three threads hang in the air in front of you, gold and humming. Each one has somewhere it wants to go. " +
+            "You can only follow one, but the cauldron in the study will brew another bottle if you change your mind.\n\n" +
+            string.Join("\n\n", UncleEnding.Destinies.Select(destiny => $"{Gold}{destiny.Title}</color>\n{destiny.Choice}"));
+        ShowStory("LIQUID FATE", body, null, UncleEnding.Destinies
+            .Select(destiny => (destiny.Title, (Action)(() => instance.Choose(destiny)))).ToArray());
+        if (instance != null) instance.storyLocked = true;
+    }
+
+    private void Choose(UncleEnding.Destiny destiny)
+    {
+        UncleEnding.Choose(destiny.Id);
+        bool first = !UncleEnding.HasSeenCredits;
+        ShowStory(destiny.Title.ToUpperInvariant(), destiny.Epilogue, null,
+            (first ? "Roll the credits" : "Back to the shop", first ? RollCredits : () => Show(Page.Closed)));
+    }
+
+    internal static void RollCredits()
+    {
+        if (instance == null) return;
+        instance.Show(Page.Credits);
+        instance.StartCoroutine(instance.Roll());
+    }
+
+    private IEnumerator Roll()
+    {
+        if (creditsRoll != null) Destroy(creditsRoll.gameObject);
+        creditsRoll = PotiondexController.NewRect("Roll", credits);
+        creditsRoll.anchorMin = creditsRoll.anchorMax = creditsRoll.pivot = new Vector2(.5f, 1f);
+        TMP_Text text = Label(creditsRoll, CreditsText(), new Rect(0, 0, 1400, 100), 30);
+        text.alignment = TextAlignmentOptions.Top;
+        text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(.5f, 1f);
+        text.rectTransform.anchoredPosition = Vector2.zero;
+        text.ForceMeshUpdate();
+        float height = text.preferredHeight;
+        text.rectTransform.sizeDelta = new Vector2(1400, height);
+
+        float screen = credits.rect.height, y = -screen;
+        PlaytestLog.Event("Ending", "Credits");
+        // About fifty seconds for the whole roll. Any key but Escape speeds it up.
+        while (y < height)
+        {
+            Keyboard keyboard = Keyboard.current;
+            float speed = keyboard != null && keyboard.anyKey.isPressed ? 600f : 110f;
+            y += Time.unscaledDeltaTime * speed * Mathf.Max(1f, height / 5500f);
+            creditsRoll.anchoredPosition = new Vector2(0f, y);
+            yield return null;
+        }
+        UncleEnding.MarkCreditsSeen();
+        Show(Page.Closed);
+        ShopHud.Toast("The shop is still yours. The bell over the door rings.");
+    }
+
+    private static string CreditsText()
+    {
+        var text = new StringBuilder();
+        text.AppendLine($"<size=180%>{Gold}Potion Shop</color></size>\n\n");
+        UncleEnding.Destiny destiny = UncleEnding.ChosenDestiny;
+        if (destiny != null) text.AppendLine($"{Quiet}<i>{destiny.Epilogue}</i></color>\n\n\n");
+        foreach (CustomerStory person in CustomerStories.Load().customers)
+        {
+            text.AppendLine($"<color=#C79CFF>{person.name}</color>\n{Quiet}{person.visits[person.visits.Length - 2].journal}</color>\n\n");
+        }
+        text.AppendLine($"<color=#C79CFF>Old Maud, Captain Pike and the Widow Crane</color>\n{Quiet}Still owed a game on Thursday.</color>\n\n");
+        text.AppendLine($"<color=#C79CFF>Uncle Alderwick</color>\n{Quiet}One ingredient away, for thirty years. It was people.</color>\n\n\n");
+        var thirdParty = Resources.Load<TextAsset>("Credits/THIRD_PARTY_CREDITS");
+        if (thirdParty != null) text.AppendLine($"<size=70%>{thirdParty.text}</size>\n\n\n");
+        text.AppendLine($"<size=140%>{Gold}Thank you for playing.</color></size>");
         return text.ToString();
     }
 

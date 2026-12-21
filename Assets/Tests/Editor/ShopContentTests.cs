@@ -90,6 +90,24 @@ public sealed class ShopContentTests
         }
     }
 
+    /// <summary>Each story ends after the whole Potiondex, and between them the last visits bring every keepsake.</summary>
+    [Test]
+    public void TheLastVisits_BringEveryKeepsakeForLiquidFate()
+    {
+        CustomerStory[] stories = CustomerStories.Load().customers;
+        var keepsakes = stories.Select(story => story.visits[story.visits.Length - 1]).ToList();
+        Assert.That(keepsakes.All(visit => visit.afterAll), "A story's last visit should wait for the whole Potiondex");
+        Assert.That(keepsakes.Select(visit => visit.keepsake), Is.EquivalentTo(UncleEnding.Keepsakes.Select(item => item.Id)));
+        Assert.That(stories.SelectMany(story => story.visits.Take(story.visits.Length - 1)).All(visit => string.IsNullOrEmpty(visit.keepsake) && !visit.afterAll));
+        foreach ((string species, int amount) in UncleEnding.Ingredients)
+            Assert.That(RareIngredients.Contains(species) && amount > 0, species);
+        Assert.That(PotionCatalog.Find(UncleEnding.FateRecipe), Is.SameAs(PotionCatalog.Fate));
+        Assert.That(PotiondexGraph.FindByRecipe(UncleEnding.FateRecipe), Is.Null, "Liquid Fate is in no book");
+        Assert.That(UncleEnding.Destinies.Select(destiny => destiny.Id), Is.Unique);
+        Assert.That(CustomerStories.Load().regulars.Where(regular => !string.IsNullOrEmpty(regular.fate))
+            .All(regular => UncleEnding.Destinies.Any(destiny => destiny.Id == regular.fate)));
+    }
+
     private static IEnumerable<PotionRecipe> Recipes()
     {
         foreach (PotiondexGraph.Entry entry in PotiondexGraph.All)

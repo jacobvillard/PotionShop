@@ -19,7 +19,14 @@ internal sealed class StationCheck : MonoBehaviour
     private Camera view;
     private string folder;
 
-    internal static void Begin() => new GameObject("Station check").AddComponent<StationCheck>();
+    /// <summary>Plays only the ending: a shop with every formula brewed, the cupboard, the study and Liquid Fate.</summary>
+    private static bool endingOnly;
+
+    internal static void Begin(bool ending = false)
+    {
+        endingOnly = ending;
+        new GameObject(ending ? "Ending check" : "Station check").AddComponent<StationCheck>();
+    }
 
     private IEnumerator Start()
     {
@@ -39,10 +46,13 @@ internal sealed class StationCheck : MonoBehaviour
         CustomerDirector.Instance.enabled = false;
         yield return new WaitForSecondsRealtime(1.5f);
 
-        foreach (StationInfo station in StationGuide.All) yield return Check(station);
-
-        yield return Menus();
-        yield return Ghosts();
+        if (endingOnly) yield return Ending();
+        else
+        {
+            foreach (StationInfo station in StationGuide.All) yield return Check(station);
+            yield return Menus();
+            yield return Ghosts();
+        }
         PlayerController.Instance.enabled = true;
         settings.backgroundBehavior = background;
         settings.editorInputBehaviorInPlayMode = editor;
@@ -163,8 +173,138 @@ internal sealed class StationCheck : MonoBehaviour
         if (ShopMenus.IsOpen) PlaytestLog.Event("Problem", "Leave the table did not close Bones");
     }
 
+    /// <summary>
+    /// Starts from a shop where every formula is brewed and every story is at its last visit, then plays the ending
+    /// with the real E key: the cupboard, the three last visits, the study, the notes, the cauldron and Liquid Fate.
+    /// </summary>
+    private IEnumerator Ending()
+    {
+        HiddenStudy hidden = HiddenStudy.Instance;
+        if (hidden == null) { PlaytestLog.Event("Problem", "There is no hidden study in the scene"); yield break; }
+        foreach (PotiondexGraph.Entry entry in PotiondexGraph.All) PotiondexProgress.MarkBrewed(entry.Recipe);
+        foreach (CustomerStory story in CustomerStories.Load().customers)
+            while (ShopProgress.StoryStep(story.id) < story.visits.Length - 1) ShopProgress.AdvanceStory(story.id);
+        foreach ((string species, int amount) in UncleEnding.Ingredients) ShopProgress.ChangeRareStock(species, amount + 1);
+        yield return new WaitForSecondsRealtime(1f);
+        if (!UncleEnding.IsRevealed) PlaytestLog.Event("Problem", "Brewing everything did not reveal the study");
+        if (UncleEnding.HasOpenedStudy) PlaytestLog.Event("Problem", "The cupboard swung before anyone could see it");
+
+        // From across the alchemy room, watching the cupboard.
+        PlayerController.Instance.enabled = false;
+        Vector3 cupboard = hidden.DoorPosition;
+        PlayerEffects.Instance.MoveTo(new Vector3(-5.2f, 1.1f, 4.6f));
+        yield return null;
+        view.transform.rotation = Quaternion.LookRotation(cupboard - view.transform.position);
+        yield return new WaitForSecondsRealtime(.3f);
+        yield return Picture("ending-1-cupboard");
+        float until = Time.realtimeSinceStartup + 10f;
+        while (!hidden.IsSwinging && !UncleEnding.HasOpenedStudy && Time.realtimeSinceStartup < until) yield return null;
+        yield return new WaitForSecondsRealtime(1.2f);
+        yield return Picture("ending-2-swinging");
+        until = Time.realtimeSinceStartup + 10f;
+        while (!UncleEnding.HasOpenedStudy && Time.realtimeSinceStartup < until) yield return null;
+        if (!UncleEnding.HasOpenedStudy) { PlaytestLog.Event("Problem", "The honey cupboard never swung open"); yield break; }
+        yield return new WaitForSecondsRealtime(1.5f);
+        yield return Picture("ending-3-door");
+
+        // The three last visits, as the shop would serve them.
+        for (int i = 0; i < 3; i++)
+        {
+            CustomerRequest request = CustomerDirector.NextStory();
+            if (request == null || string.IsNullOrEmpty(request.Keepsake)) { PlaytestLog.Event("Problem", $"Last visit {i + 1} did not come with a keepsake"); yield break; }
+            PlaytestLog.Event("Note", $"{request.Name} asks for {request.Potion} and brings {request.Keepsake}");
+            CustomerDirector.Instance.Served(request);
+        }
+        if (!UncleEnding.HasAllKeepsakes) { PlaytestLog.Event("Problem", "The last visits did not bring all three keepsakes"); yield break; }
+
+        // Through the door with E.
+        yield return GoTo(hidden.Door);
+        yield return Press(Key.E);
+        until = Time.realtimeSinceStartup + 5f;
+        while (!HiddenStudy.IsInside && Time.realtimeSinceStartup < until) yield return null;
+        if (!HiddenStudy.IsInside) { PlaytestLog.Event("Problem", "Pressing E on the hidden door did not open the study"); yield break; }
+        yield return new WaitForSecondsRealtime(1.5f);
+        PlayerController.Instance.enabled = false;
+        yield return Picture("ending-4-study");
+
+        UncleStudy study = hidden.Study;
+        StudyPart[] parts = study.GetComponentsInChildren<StudyPart>();
+        foreach (StudyPart note in parts.Where(part => part.Part == StudyPart.Kind.Note).OrderBy(part => part.NoteIndex))
+        {
+            yield return GoTo(note.GetComponent<Renderer>().bounds.center, note.GetComponent<Collider>());
+            yield return Press(Key.E);
+            yield return new WaitForSecondsRealtime(.4f);
+            if (ShopMenus.StoryHeading == null) { PlaytestLog.Event("Problem", $"Note {note.NoteIndex + 1} did not open"); continue; }
+            yield return Picture($"ending-5-note-{note.NoteIndex + 1}");
+            ShopMenus.PressStory("Put it down");
+            yield return new WaitForSecondsRealtime(.3f);
+        }
+        if (!UncleEnding.HasReadNotes) PlaytestLog.Event("Problem", "Reading the letter was not recorded");
+
+        yield return GoTo(parts.First(part => part.Part == StudyPart.Kind.Cauldron).GetComponent<Collider>());
+        yield return Press(Key.E);
+        yield return new WaitForSecondsRealtime(.4f);
+        yield return Picture("ending-6-cauldron");
+        if (!ShopMenus.PressStory("Brew Liquid Fate")) { PlaytestLog.Event("Problem", "The cauldron would not brew Liquid Fate"); yield break; }
+        yield return new WaitForSecondsRealtime(1.5f);
+        PotionBottle bottle = FindObjectsByType<PotionBottle>().FirstOrDefault(found => found.RecipeName == UncleEnding.FateRecipe);
+        if (bottle == null) { PlaytestLog.Event("Problem", "No bottle of Liquid Fate appeared"); yield break; }
+        yield return Aim(bottle.transform.position);
+        yield return Picture("ending-7-bottle");
+
+        PlayerEffects.Instance.TryDrink(bottle.Look);
+        Destroy(bottle.gameObject);
+        yield return new WaitForSecondsRealtime(.6f);
+        yield return Picture("ending-8-destinies");
+        if (!ShopMenus.PressStory(UncleEnding.Destinies[0].Title)) { PlaytestLog.Event("Problem", "The destinies did not open"); yield break; }
+        yield return new WaitForSecondsRealtime(.4f);
+        yield return Picture("ending-9-epilogue");
+        ShopMenus.PressStory("Roll the credits");
+        yield return new WaitForSecondsRealtime(4f);
+        yield return Picture("ending-10-credits");
+        // Holding a key speeds the credits up, as it would for a person.
+        InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.Space));
+        until = Time.realtimeSinceStartup + 120f;
+        while (ShopMenus.CreditsRolling && Time.realtimeSinceStartup < until) yield return null;
+        InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+        if (ShopMenus.CreditsRolling) { PlaytestLog.Event("Problem", "The credits never finished"); yield break; }
+        if (UncleEnding.Fate != UncleEnding.Destinies[0].Id || !UncleEnding.HasSeenCredits) PlaytestLog.Event("Problem", "The destiny or the credits were not saved");
+        yield return new WaitForSecondsRealtime(.5f);
+
+        StudyPart exit = parts.First(part => part.Part == StudyPart.Kind.Exit);
+        PlayerController.Instance.enabled = false;
+        yield return GoTo(exit.GetComponent<Collider>());
+        yield return Press(Key.E);
+        until = Time.realtimeSinceStartup + 5f;
+        while (HiddenStudy.IsInside && Time.realtimeSinceStartup < until) yield return null;
+        if (HiddenStudy.IsInside) { PlaytestLog.Event("Problem", "The study door did not lead back to the shop"); yield break; }
+        yield return new WaitForSecondsRealtime(1.5f);
+        yield return Picture("ending-11-back");
+        PlaytestLog.Event("Note", "The ending played through: cupboard, last visits, study, notes, Liquid Fate, destiny, credits and home");
+    }
+
+    /// <summary>Walks within reach of a point with a clear view of it, then looks at it.</summary>
+    private IEnumerator GoTo(Collider goal) => GoTo(goal.bounds.center, goal);
+
+    private IEnumerator GoTo(Vector3 target, Collider goal = null)
+    {
+        PlayerController.Instance.enabled = false;
+        if (!FindSpot(target, out Vector3 spot, goal)) { PlaytestLog.Event("Problem", $"Nowhere to stand with a view of {target}"); yield break; }
+        PlayerEffects.Instance.MoveTo(spot);
+        yield return Aim(target);
+    }
+
+    /// <summary>Turns the player's camera on a point, as a person would before pressing E.</summary>
+    private IEnumerator Aim(Vector3 target)
+    {
+        PlayerController.Instance.enabled = false;
+        yield return null;
+        view.transform.rotation = Quaternion.LookRotation(target - view.transform.position);
+        yield return new WaitForSecondsRealtime(.3f);
+    }
+
     /// <summary>A free place to stand with a clear line to the circle.</summary>
-    private bool FindSpot(Vector3 target, out Vector3 spot)
+    private bool FindSpot(Vector3 target, out Vector3 spot, Collider goal = null)
     {
         Transform player = PlayerController.Instance.transform;
         var body = player.GetComponent<CharacterController>();
@@ -178,7 +318,8 @@ internal sealed class StationCheck : MonoBehaviour
                 spot.y = half + .06f;
                 Vector3 bend = Vector3.up * (half - radius);
                 if (!Physics.CheckCapsule(spot - bend, spot + bend, radius, ~0, QueryTriggerInteraction.Ignore) &&
-                    !Physics.Linecast(spot + eye, target, ~0, QueryTriggerInteraction.Ignore)) return true;
+                    (!Physics.Linecast(spot + eye, target, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) ||
+                     goal != null && hit.collider.transform.IsChildOf(goal.transform))) return true;
             }
         spot = default;
         return false;

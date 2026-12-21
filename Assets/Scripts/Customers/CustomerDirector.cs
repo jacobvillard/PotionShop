@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>What one visitor wants and gives, whether it comes from a story or from a regular.</summary>
 public sealed class CustomerRequest
 {
-    public string StoryId, Name, Potion, Gift;
+    public string StoryId, Name, Potion, Gift, Keepsake;
     public int Step, Amount;
     public string Greeting, Ask, Wrong, Thanks;
 }
@@ -102,7 +102,7 @@ public sealed class CustomerDirector : MonoBehaviour
     {
         CustomerStory next = CustomerStories.Load().customers
             .Where(story => ShopProgress.StoryStep(story.id) < story.visits.Length)
-            .Where(story => CanBrew(story.visits[ShopProgress.StoryStep(story.id)].potion))
+            .Where(story => IsDue(story.visits[ShopProgress.StoryStep(story.id)]))
             .OrderBy(story => ShopProgress.StoryStep(story.id))
             .FirstOrDefault();
         if (next == null) return null;
@@ -111,14 +111,19 @@ public sealed class CustomerDirector : MonoBehaviour
         StoryVisit visit = next.visits[step];
         return new CustomerRequest
         {
-            StoryId = next.id, Name = next.name, Step = step, Potion = visit.potion, Gift = visit.gift, Amount = visit.amount,
+            StoryId = next.id, Name = next.name, Step = step, Potion = visit.potion, Gift = visit.gift, Amount = visit.amount, Keepsake = visit.keepsake,
             Greeting = visit.greeting, Ask = visit.request, Wrong = visit.wrong, Thanks = visit.thanks
         };
     }
 
+    /// <summary>A story visit comes once its potion can be brewed. The last visits wait for the whole Potiondex.</summary>
+    public static bool IsDue(StoryVisit visit) => CanBrew(visit.potion) && (!visit.afterAll || UncleEnding.BrewedEverything);
+
     private CustomerRequest NextRegular()
     {
-        RegularCustomer[] regulars = CustomerStories.Load().regulars;
+        // Someone who only exists in one destiny comes in only after it is chosen.
+        RegularCustomer[] regulars = CustomerStories.Load().regulars
+            .Where(regular => string.IsNullOrEmpty(regular.fate) || regular.fate == UncleEnding.Fate).ToArray();
         // A regular orders something the player has already brewed at least once.
         List<string> potions = PotionCatalog.All.Select(look => look.Recipe)
             .Where(recipe => PotiondexProgress.HasBrewed(recipe) && CanBrew(recipe)).ToList();
@@ -146,7 +151,9 @@ public sealed class CustomerDirector : MonoBehaviour
     internal void Served(CustomerRequest request)
     {
         PlaytestLog.Event("Customer", $"{request.Name} was served {request.Potion}");
-        int amount = request.Amount * (lucky ? 2 : 1);
+        // Keeping the shop's luck with Liquid Fate makes every reward a lucky one.
+        bool doubled = lucky || UncleEnding.Fate == "luck";
+        int amount = request.Amount * (doubled ? 2 : 1);
         if (!string.IsNullOrEmpty(request.Gift) && amount > 0)
         {
             lucky = false;
@@ -157,6 +164,11 @@ public sealed class CustomerDirector : MonoBehaviour
         int ready = EnchantmentCatalog.All.Count(enchantment => enchantment.CanApply);
         ShopProgress.AddRenown();
         if (request.StoryId.Length > 0) ShopProgress.AdvanceStory(request.StoryId);
+        if (!string.IsNullOrEmpty(request.Keepsake))
+        {
+            UncleEnding.Give(request.Keepsake);
+            ShopHud.Toast($"{request.Name} gave you {UncleEnding.FindKeepsake(request.Keepsake)?.Name}. It belongs on the cauldron in the hidden study.");
+        }
         if (EnchantmentCatalog.All.Count(enchantment => enchantment.CanApply) > ready)
             ShopHud.Toast("Your renown has grown. A new enchantment is ready (L).");
         SfxAudio.PlayAt(rewardSfx, PathPoint(path.Length - 1), .8f);

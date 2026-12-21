@@ -53,6 +53,16 @@ public class RegenCupboard : MonoBehaviour, IStaffable
             .ToArray();
     }
 
+    /// <summary>Moves every refill spot along with the cupboard when it swings away from the wall.</summary>
+    public void MoveSpawns(Vector3 pivot, Quaternion turn, Vector3 shift)
+    {
+        for (int i = 0; i < cachedSpawns.Length; i++)
+        {
+            cachedSpawns[i].position = pivot + shift + turn * (cachedSpawns[i].position - pivot);
+            cachedSpawns[i].rotation = turn * cachedSpawns[i].rotation;
+        }
+    }
+
     private void Update()
     {
         if (triggerRegeneration)

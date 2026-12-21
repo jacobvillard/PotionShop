@@ -102,6 +102,9 @@ public sealed class PlayerEffects : MonoBehaviour
             case PotionEffect.Grow:
                 End(PotionEffect.Shrink);
                 break;
+            case PotionEffect.Fate:
+                ShopMenus.OpenDestinies();
+                break;
         }
 
         if (look.Seconds > 0f)

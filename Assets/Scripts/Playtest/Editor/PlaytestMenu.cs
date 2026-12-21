@@ -52,6 +52,9 @@ public static class PlaytestMenu
     [MenuItem(Menu + "Check Station Circles And Menus")]
     private static void Check() => Ask(0f, "check");
 
+    [MenuItem(Menu + "Check The Ending")]
+    private static void CheckEnding() => Ask(0f, "ending");
+
     [MenuItem(Menu + "Open Playtest Logs")]
     private static void OpenLogs()
     {
@@ -66,7 +69,7 @@ public static class PlaytestMenu
     }
 
     /// <summary>
-    /// Starts from a script: "game", "worlds", "film" or "check". Zero minutes plays until nothing is left to do.
+    /// Starts from a script: "game", "worlds", "film", "check" or "ending". Zero minutes plays until nothing is left to do.
     /// Never opens a window, because nobody may be there to answer it.
     /// </summary>
     public static void Run(float gameMinutes, string mode = "game")
@@ -101,7 +104,7 @@ public static class PlaytestMenu
             AutomatedPlaythrough.IsDone = StationFilm.IsDone = StationCheck.IsDone = false;
             AutomatedPlaythrough.WorldsOnly = mode == "worlds";
             if (mode == "film") StationFilm.Begin();
-            else if (mode == "check") StationCheck.Begin();
+            else if (mode == "check" || mode == "ending") StationCheck.Begin(mode == "ending");
             else AutomatedPlaythrough.Begin();
         }
         if (change != PlayModeStateChange.EnteredEditMode) return;

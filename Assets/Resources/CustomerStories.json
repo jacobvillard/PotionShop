@@ -36,6 +36,14 @@
           "wrong": "Not this one, friend. I have to be quick. Toward them, this time.",
           "thanks": "If anyone asks, tell them it was a thorn. Take this frostroot, it's from the high pass. They want me to keep the watch up there.",
           "journal": "He ran toward the wolves. Everyone in the mill is safe, and Ser Aldrice keeps the watch on the high pass now. His hand still shakes."
+        },
+        {
+          "potion": "Magic Ward", "gift": "starbloom", "amount": 2, "afterAll": true, "keepsake": "bottle",
+          "greeting": "Shopkeeper. I came down from the high pass this morning. I left the watch with a boy who reminds me of me, which worries me.",
+          "request": "Before I go back up, a Magic Ward, please. And I've something to return. I should have done it the day you opened.",
+          "wrong": "Not that one. I need it to hold, this time.",
+          "thanks": "Here. The first bottle your uncle ever sold. I was eight and I wanted courage. He said this was it, and I never dared open it. He told me to give it back to whoever finished his book. He said they'd know which cupboard. Starbloom too, from the pass.",
+          "journal": "Aldrice brought back a bottle Uncle sold him as a boy, still sealed. Uncle told him to return it to whoever finished his book."
         }
       ]
     },
@@ -75,6 +83,14 @@
           "wrong": "That isn't the one Alderwick described. He said I'd know it when I saw it.",
           "thanks": "These are sunpetals. They're the first thing I ever grew by magic, and I'm not a bit sorry about it.",
           "journal": "There's a new sign glowing by the well. Uncle knew she'd get there. I wish he'd seen the colour of it."
+        },
+        {
+          "potion": "Foresight", "gift": "sunpetal", "amount": 2, "afterAll": true, "keepsake": "notebook",
+          "greeting": "Hello! I didn't say sorry. I've been practising on the shop sign. It's very forgiving.",
+          "request": "Could I have a Foresight? I found something in my master's books and I'd like to know what happens if I give it to you.",
+          "wrong": "Oh. Sorry. That's the past, I think. I need the next bit.",
+          "thanks": "It's a page from your uncle's notebook. He lent it to my master years ago and tore this one out first. It says Liquid Fate at the top and then nothing, only a list of three things. My name is next to one of them. I'm not sorry I came.",
+          "journal": "Wynne found the last page of Uncle's notebook. Liquid Fate, and a list of three things. Her name is next to one."
         }
       ]
     },
@@ -114,6 +130,14 @@
           "wrong": "She'd like the colour, but it's Frost I'm after.",
           "thanks": "She picked this starbloom for you herself. Nine hundred lamps. I've told her four hundred and fifty are hers.",
           "journal": "The east side is lit again. There are two ladders leaning on the lamp by my door."
+        },
+        {
+          "potion": "Glow", "gift": "moonflower", "amount": 2, "afterAll": true, "keepsake": "lamp",
+          "greeting": "Nine hundred lamps and one I never light. You'll want to hear about that one.",
+          "request": "Glow potion, please. The girl's doing the east side tonight on her own, and I'd like to be a lamp myself for once.",
+          "wrong": "No. Something that shines.",
+          "thanks": "Your uncle lit this lamp the night he went, and asked me to keep it burning until someone came for it. It hasn't gone out once in all that time. I don't know what fuel it takes. He said, give it to the one who brews the forty-third. So go on. Moonflowers too. They like a lit lamp.",
+          "journal": "Pip handed over a lamp Uncle lit the night he left. It has never gone out. He wanted it given to whoever brews the forty-third potion."
         }
       ]
     }
@@ -136,6 +160,13 @@
       "greeting": "River's slow today. Thought I'd stretch my legs.",
       "wrong": "Can't say that'd help on a boat.",
       "thanks": "Much obliged. A passenger left this behind, and it's more your line than mine."
+    },
+    {
+      "name": "Uncle Alderwick",
+      "fate": "home",
+      "greeting": "Don't get up. Well, do, you're behind the counter. Look at the place! You've even dusted the dust.",
+      "wrong": "Ha! I'd have made the same mistake. I did, frequently.",
+      "thanks": "Lovely. I'll pay you back in ingredients, since my pockets have been somewhere strange."
     }
   ]
 }
