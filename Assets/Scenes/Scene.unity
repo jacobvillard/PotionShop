@@ -7740,7 +7740,7 @@ Transform:
   m_GameObject: {fileID: 145448796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.05, y: 1.25, z: 2.75}
+  m_LocalPosition: {x: 7.45, y: 1.25, z: 2.1100001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14048,7 +14048,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3425892825601416851, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.05
+      value: 7.45
       objectReference: {fileID: 0}
     - target: {fileID: 3425892825601416851, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -14056,7 +14056,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3425892825601416851, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.3
+      value: 1.66
       objectReference: {fileID: 0}
     - target: {fileID: 3425892825601416851, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -14090,6 +14090,9 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5434472953413289377, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 376456081}
     - targetCorrespondingSourceObject: {fileID: 168717706256904979, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
@@ -16578,6 +16581,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4596948309897164, guid: 99d1fecb38c7bef41b71767f41b46db1, type: 3}
   m_PrefabInstance: {fileID: 1132871038}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &376456078 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5434472953413289377, guid: 2a09f9f4efb7b434d94e6d3018c6809b, type: 3}
+  m_PrefabInstance: {fileID: 310549305}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &376456081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376456078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &379063886
 GameObject:
   m_ObjectHideFlags: 0
@@ -28691,6 +28728,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1583481821812374, guid: 52174d465cd2c1445b611d4541065314, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4634395377019306, guid: 52174d465cd2c1445b611d4541065314, type: 3}
       propertyPath: m_RootOrder
       value: 3
@@ -44333,6 +44374,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1230586606}
     m_Modifications:
+    - target: {fileID: 1773567012819566, guid: 6e185ea95f7aebc47a745cc8b31b2eeb, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1773567012819566, guid: 6e185ea95f7aebc47a745cc8b31b2eeb, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 4294967295
@@ -61300,6 +61345,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1516765547177086, guid: a48529e3c8cffeb49b103f39d34d1f37, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4215274236685596, guid: a48529e3c8cffeb49b103f39d34d1f37, type: 3}
       propertyPath: m_RootOrder
       value: 105
@@ -75007,6 +75056,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1360175998887840, guid: fb71d571078e952469f83dcc9bb68890, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4653786702808938, guid: fb71d571078e952469f83dcc9bb68890, type: 3}
       propertyPath: m_RootOrder
       value: 104
@@ -84626,6 +84679,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1810074837606078, guid: f12c56f4ef03b7d448d1f7030acc56d4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4437573516912024, guid: f12c56f4ef03b7d448d1f7030acc56d4, type: 3}
       propertyPath: m_RootOrder
       value: 108
@@ -91230,6 +91287,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1921058546356420, guid: c37d18c7c08d8fe4383bb57d61aef59a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4990473795866604, guid: c37d18c7c08d8fe4383bb57d61aef59a, type: 3}
       propertyPath: m_RootOrder
       value: 106
@@ -105824,6 +105885,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1283131111}
     m_Modifications:
+    - target: {fileID: 1748052576888666, guid: c5c372c1214e3794597498187eadb8fd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4008716629716394, guid: c5c372c1214e3794597498187eadb8fd, type: 3}
       propertyPath: m_RootOrder
       value: 107
